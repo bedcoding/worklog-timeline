@@ -2,6 +2,7 @@ import { todayISO } from './dates';
 import { READ_ONLY, SAMPLE_VIEW } from './mode';
 import { normalizeRecord, normalizeSettings } from './normalize';
 import { shiftSampleDates } from './samples';
+import { normalizeSummaries } from './summaries';
 import type { ImageRef, Settings, WorkRecord } from './types';
 
 /** 읽기 전용 빌드에서 기록 파일과 이미지를 읽는 폴더. 샘플 보기는 예시 기록을 넣은 sample 폴더를 읽습니다. */
@@ -34,6 +35,8 @@ export interface DataSnapshot {
   initialized: boolean;
   settings: Settings | null;
   records: WorkRecord[];
+  /** 분기 요약. 읽기 전용 빌드에는 넣지 않아서 비어 있습니다. */
+  summaries: Record<string, string>;
   problems: Problem[];
   /** 읽기 전용 빌드를 만든 시각(ISO)이고, 저장 서버의 응답에는 없어서 비어 있습니다 */
   builtAt: string;
@@ -76,6 +79,7 @@ function parseSnapshot(raw: unknown): DataSnapshot {
     initialized: d.initialized === true,
     settings: d.settings ? normalizeSettings(d.settings) : null,
     records: Array.isArray(d.records) ? d.records.map(normalizeRecord).filter((r): r is WorkRecord => !!r) : [],
+    summaries: normalizeSummaries(d.summaries),
     problems: Array.isArray(d.problems)
       ? d.problems.filter((p): p is Problem => !!p && typeof p.folder === 'string' && typeof p.message === 'string')
       : [],
@@ -178,6 +182,12 @@ export const api = {
   // 읽기 전용 빌드에서는 내보내기 창에서 고친 칸을 저장하지 않고 이 화면에서만 씁니다
   saveSettings: async (settings: Settings) =>
     READ_ONLY ? normalizeSettings(settings) : normalizeSettings((await call<{ settings?: unknown }>('PUT', '/api/settings', settings)).settings),
+
+  /** 분기 요약을 저장하고, 저장한 글을 돌려줍니다. 비우면 지웁니다. */
+  saveSummary: async (key: string, text: string) => {
+    const saved = (await call<{ text?: unknown }>('PUT', `/api/summaries/${encodeURIComponent(key)}`, { text })).text;
+    return typeof saved === 'string' ? saved : '';
+  },
 
   /** records 폴더를 통째로 trash 로 옮깁니다 */
   reset: () => call<{ trash: string | null }>('POST', '/api/reset'),

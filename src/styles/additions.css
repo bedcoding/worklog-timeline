@@ -1439,3 +1439,130 @@ a.btn {
   font-size: 11px;
   font-weight: 600;
 }
+
+/* 분기별 보기 맨 위의 분기 요약 */
+.summary-card {
+  margin-bottom: 18px;
+  padding: 18px 22px 20px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 19px;
+}
+.summary-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.summary-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+.summary-head .icon-button {
+  margin-left: auto;
+}
+.summary-note {
+  font-size: 11px;
+  color: var(--muted);
+}
+.summary-card p {
+  margin: 0;
+  max-width: 78ch;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.6;
+  letter-spacing: -0.2px;
+  word-break: keep-all;
+}
+.summary-card p + p {
+  margin-top: 4px;
+}
+.summary-lines {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 7px 18px;
+  margin: 13px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.summary-lines > div {
+  display: contents;
+}
+.summary-lines dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+.summary-lines dd {
+  margin: 0;
+  max-width: 88ch;
+  word-break: keep-all;
+}
+.summary-card textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fbfcf8;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.7;
+  resize: vertical;
+}
+.summary-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 11px;
+}
+.summary-actions .summary-note {
+  margin-right: auto;
+}
+.summary-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  margin-bottom: 18px;
+  padding: 11px;
+  border: 1px dashed #cdd6bf;
+  border-radius: 14px;
+  background: transparent;
+  color: #66745a;
+  font-size: 12px;
+}
+.summary-empty:hover {
+  background: #f6faef;
+}
+.summary-empty svg {
+  width: 13px;
+  height: 13px;
+}
+@media (max-width: 760px) {
+  .summary-card {
+    padding: 15px 16px 16px;
+  }
+  .summary-head {
+    flex-wrap: wrap;
+  }
+  .summary-card p {
+    font-size: 15px;
+  }
+  .summary-lines {
+    grid-template-columns: 1fr;
+    gap: 1px;
+  }
+  .summary-lines dd {
+    margin-bottom: 8px;
+  }
+  .summary-actions {
+    flex-wrap: wrap;
+  }
+  .summary-actions .summary-note {
+    width: 100%;
+  }
+}

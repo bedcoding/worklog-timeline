@@ -68,6 +68,15 @@ const recordBody = {
 };
 
 describe('저장 서버 주소', () => {
+  it('분기 요약을 저장하고 기록과 함께 내려준다', async () => {
+    const saved = await call('PUT', '/api/summaries/2026-Q4', { headers: WRITE, body: { text: '돌아보는 글' } });
+    expect(saved.status).toBe(200);
+    expect(JSON.parse(saved.text)).toEqual({ text: '돌아보는 글' });
+    expect(JSON.parse((await call('GET', '/api/data')).text).summaries).toEqual({ '2026-Q4': '돌아보는 글' });
+    expect((await call('PUT', '/api/summaries/2026-Q9', { headers: WRITE, body: { text: 'x' } })).status).toBe(400);
+    expect((await call('PUT', '/api/summaries/2026-Q4', { headers: { 'content-type': 'application/json' }, body: { text: 'x' } })).status).toBe(403);
+  });
+
   it('기록을 저장하고 이미지 파일을 내려준다', async () => {
     const saved = await call('PUT', `/api/records/${ID}`, { headers: WRITE, body: recordBody });
     expect(saved.status).toBe(200);

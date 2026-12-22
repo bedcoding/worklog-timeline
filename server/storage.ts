@@ -3,6 +3,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { fromDay, isValidISO, toDay, todayISO } from '../src/lib/dates.ts';
 import { normalizeRecord, normalizeSettings, SAFE_ID, SAFE_IMAGE_FILE } from '../src/lib/normalize.ts';
+import { MAX_SUMMARY_LENGTH, SUMMARY_KEY } from '../src/lib/summaries.ts';
 import type { ImageRef, Settings, WorkRecord } from '../src/lib/types.ts';
 
 /*
@@ -13,6 +14,8 @@ import type { ImageRef, Settings, WorkRecord } from '../src/lib/types.ts';
  *     2026-10-01_a1b2c3d4/         기록 하나가 폴더 하나 (날짜_기록 id 앞 8자리)
  *       record.json                기록 내용
  *       1.png, 2.png               붙여 넣은 증빙 이미지 원본
+ *   summaries/
+ *     2026-Q4.md                   분기 요약 (나만 보는 글)
  *   trash/                         지운 기록과 이미지. 바로 없애지 않고 여기로 옮깁니다.
  *
  * 폴더 이름은 탐색기에서 찾기 쉽게 붙인 것이고, 날짜와 id 는 record.json 안의 값을 씁니다.
@@ -29,6 +32,8 @@ export interface Snapshot {
   initialized: boolean;
   settings: Settings | null;
   records: WorkRecord[];
+  /** 분기 요약. 열쇠는 2026-Q4 꼴입니다. */
+  summaries: Record<string, string>;
   problems: Problem[];
 }
 
@@ -172,6 +177,7 @@ export type Storage = ReturnType<typeof createStorage>;
  */
 export function createStorage(dataDir: string, sampleDir: string | null = null) {
   const recordsDir = path.join(dataDir, 'records');
+  const summariesDir = path.join(dataDir, 'summaries');
   const trashDir = path.join(dataDir, 'trash');
   const settingsFile = path.join(dataDir, 'settings.json');
 
@@ -271,12 +277,24 @@ export function createStorage(dataDir: string, sampleDir: string | null = null) 
     }
   }
 
+  /** summaries 폴더의 분기 요약을 읽습니다. 이름이 분기 꼴이 아닌 파일은 건너뜁니다. */
+  async function readSummaries(): Promise<Record<string, string>> {
+    const out: Record<string, string> = {};
+    for (const file of await list(summariesDir, 'file')) {
+      const key = path.basename(file, '.md');
+      if (!file.endsWith('.md') || !SUMMARY_KEY.test(key)) continue;
+      const text = (await fs.readFile(path.join(summariesDir, file), 'utf8')).trim();
+      if (text) out[key] = text;
+    }
+    return out;
+  }
+
   async function load(): Promise<Snapshot> {
     const problems: Problem[] = [];
     const settings = await readSettings(problems);
     const result = await scan();
     const initialized = settings !== null || (await list(recordsDir, 'dir')).length > 0;
-    return { dataDir, initialized, settings, records: result.records, problems: [...problems, ...result.problems] };
+    return { dataDir, initialized, settings, records: result.records, summaries: await readSummaries(), problems: [...problems, ...result.problems] };
   }
 
   const folderNameFor = (record: WorkRecord) => `${record.date}_${record.id.slice(0, 8)}`;
@@ -384,7 +402,24 @@ export function createStorage(dataDir: string, sampleDir: string | null = null) 
     return settings;
   }
 
-  /** 기록 폴더를 통째로 trash 로 옮깁니다(모두 지우기, 백업으로 모두 바꾸기). 설정은 남깁니다. */
+  /** 분기 요약을 저장하고, 저장한 글을 돌려줍니다. 글을 비우면 파일을 trash 로 옮깁니다. */
+  async function saveSummary(key: string, input: unknown): Promise<string> {
+    if (!SUMMARY_KEY.test(key)) throw new StorageError(400, '어느 분기의 요약인지 알 수 없어요.');
+    const raw = asObject(input).text;
+    if (typeof raw !== 'string') throw new StorageError(400, '요약 글이 올바르지 않아요.');
+    const text = raw.replace(/\r\n?/g, '\n').trim();
+    if (text.length > MAX_SUMMARY_LENGTH) throw new StorageError(413, '요약은 1만 자까지 저장할 수 있어요.');
+    const file = path.join(summariesDir, `${key}.md`);
+    if (!text) {
+      if (await exists(file)) await moveToTrash(file, `${key}.md`);
+      return '';
+    }
+    await fs.mkdir(summariesDir, { recursive: true });
+    await writeFileAtomic(file, `${text}\n`);
+    return text;
+  }
+
+  /** 기록 폴더를 통째로 trash 로 옮깁니다(모두 지우기, 백업으로 모두 바꾸기). 설정과 분기 요약은 남깁니다. */
   async function reset(): Promise<string | null> {
     if (!(await list(recordsDir, 'dir')).length) return null;
     let moved: string;
@@ -492,6 +527,7 @@ export function createStorage(dataDir: string, sampleDir: string | null = null) 
     saveRecord: (input: unknown) => exclusive(() => saveRecord(input)),
     deleteRecords: (input: unknown) => exclusive(() => deleteRecords(input)),
     saveSettings: (input: unknown) => exclusive(() => saveSettings(input)),
+    saveSummary: (key: string, input: unknown) => exclusive(() => saveSummary(key, input)),
     reset: () => exclusive(reset),
     imageFile,
   };

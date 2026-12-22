@@ -21,6 +21,8 @@ interface State {
   error: string | null;
   records: WorkRecord[];
   settings: Settings;
+  /** 분기 요약. 열쇠는 2026-Q4 꼴입니다. */
+  summaries: Record<string, string>;
   /** 기록을 저장하는 폴더의 실제 경로 */
   dataDir: string;
   /** 데이터 폴더에서 읽지 못한 기록 폴더 */
@@ -158,6 +160,7 @@ export function useWorklog() {
     error: null,
     records: [],
     settings: DEFAULT_SETTINGS,
+    summaries: {},
     dataDir: '',
     problems: [],
     legacyPending: 0,
@@ -183,6 +186,7 @@ export function useWorklog() {
           error: null,
           records: sortRecords(data.records),
           settings: data.settings ?? DEFAULT_SETTINGS,
+          summaries: data.summaries,
           dataDir: data.dataDir,
           problems: data.problems,
           legacyPending,
@@ -225,6 +229,7 @@ export function useWorklog() {
       error: null,
       records: sortRecords(data.records),
       settings: data.settings ?? s.settings,
+      summaries: data.summaries,
       dataDir: data.dataDir,
       problems: data.problems,
       builtAt: data.builtAt,
@@ -321,6 +326,18 @@ export function useWorklog() {
     [commit],
   );
 
+  /** 분기 요약을 저장합니다. 비우면 지웁니다. */
+  const saveSummary = useCallback(
+    async (key: string, text: string) => {
+      const saved = await api.saveSummary(key, text);
+      commit((s) => {
+        const { [key]: _old, ...rest } = s.summaries;
+        return { ...s, summaries: saved ? { ...rest, [key]: saved } : rest };
+      });
+    },
+    [commit],
+  );
+
   const insertSamples = useCallback(async () => {
     const { records } = await api.addSamples({ today: todayISO(), toolId: ref.current.settings.tools[0]?.id ?? null });
     commit((s) => ({ ...s, records: sortRecords([...s.records, ...records]) }));
@@ -340,7 +357,7 @@ export function useWorklog() {
     commit((s) => ({ ...s, records: [], problems: [] }));
   }, [commit]);
 
-  const exportBackup = useCallback(() => buildBackup(ref.current.records, ref.current.settings, entriesOf(ref.current.records)), []);
+  const exportBackup = useCallback(() => buildBackup(ref.current.records, ref.current.settings, ref.current.summaries, entriesOf(ref.current.records)), []);
 
   const importBackup = useCallback(
     async (file: File, mode: 'merge' | 'replace'): Promise<{ added: number; skipped: number }> => {
@@ -353,6 +370,10 @@ export function useWorklog() {
           const hasSettings = backup.settings.tools.length > 0 || !!backup.settings.team || !!backup.settings.author;
           const settings = hasSettings ? await api.saveSettings(backup.settings) : ref.current.settings;
           commit((s) => ({ ...s, records: sortRecords(saved), settings, problems: [] }));
+          // 요약도 백업과 같게 맞춥니다. 요약이 없던 때의 백업이면 지금 요약을 그대로 둡니다.
+          if (backup.summaries) {
+            for (const key of new Set([...Object.keys(ref.current.summaries), ...Object.keys(backup.summaries)])) await saveSummary(key, backup.summaries[key] ?? '');
+          }
           return { added: saved.length, skipped: 0 };
         }
         const existing = new Set(ref.current.records.map((r) => r.id));
@@ -362,6 +383,8 @@ export function useWorklog() {
         const merged = mergeSettings(ref.current.settings, backup.settings);
         const settings = sameSettings(merged, ref.current.settings) ? ref.current.settings : await api.saveSettings(merged);
         commit((s) => ({ ...s, records: sortRecords([...s.records, ...saved]), settings }));
+        // 요약은 아직 적지 않은 분기만 더합니다
+        for (const [key, text] of Object.entries(backup.summaries ?? {})) if (!ref.current.summaries[key]) await saveSummary(key, text);
         return { added: saved.length, skipped: backup.records.length - fresh.length };
       } catch (err) {
         // 여러 건을 저장하다 멈췄으면 데이터 폴더에 실제로 들어간 만큼 화면을 맞춥니다
@@ -369,7 +392,7 @@ export function useWorklog() {
         throw err;
       }
     },
-    [commit, refresh],
+    [commit, refresh, saveSummary],
   );
 
   /** 이 브라우저의 예전 저장소에 남은 기록을 데이터 폴더로 옮깁니다. 예전 저장소는 지우지 않습니다. */
@@ -416,6 +439,7 @@ export function useWorklog() {
     removeImage,
     setFeatured,
     saveSettings,
+    saveSummary,
     insertSamples,
     clearSamples,
     clearAll,

@@ -193,6 +193,8 @@ export function createApiHandler(storage: Storage, options: ApiOptions) {
       send(res, 200, { deleted: await storage.deleteRecords(body) });
     } else if (method === 'PUT' && resource === 'settings' && !a) {
       send(res, 200, { settings: await storage.saveSettings(body) });
+    } else if (method === 'PUT' && resource === 'summaries' && a && !b) {
+      send(res, 200, { text: await storage.saveSummary(a, body) });
     } else if (method === 'POST' && resource === 'reset' && !a) {
       send(res, 200, { trash: await storage.reset() });
     } else if (method === 'POST' && resource === 'pdf' && !a) {

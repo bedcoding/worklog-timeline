@@ -151,7 +151,7 @@ function SettingsBody(props: SettingsDialogProps) {
           </button>
         </div>
         <p className="settings-help settings-note">
-          백업 파일은 기록과 이미지를 JSON 파일 하나에 담습니다. 다른 PC로 옮기거나 팀원 기록을 모을 때 씁니다. 폴더 위치를 바꾸려면 프로젝트 폴더의 .env.local 파일에
+          백업 파일은 기록과 이미지, 분기 요약을 JSON 파일 하나에 담습니다. 다른 PC로 옮기거나 팀원 기록을 모을 때 씁니다. 분기 요약은 나만 보려고 쓴 글이니, 남에게 줄 백업이면 먼저 확인하세요. 폴더 위치를 바꾸려면 프로젝트 폴더의 .env.local 파일에
           WORKLOG_DATA_DIR=경로 를 적고 서버를 다시 켜세요.
         </p>
         <div className="import-box">
@@ -176,7 +176,7 @@ function SettingsBody(props: SettingsDialogProps) {
             disabled={!importFile || busy}
             onClick={() => {
               if (!importFile) return;
-              if (importMode === 'replace' && !window.confirm('지금 있는 기록과 이미지를 모두 데이터 폴더의 trash로 옮기고 백업 내용으로 바꿉니다. 계속할까요?')) return;
+              if (importMode === 'replace' && !window.confirm('지금 있는 기록과 이미지를 모두 데이터 폴더의 trash로 옮기고 백업 내용으로 바꿉니다. 백업에 분기 요약이 있으면 요약도 바뀝니다. 계속할까요?')) return;
               void run(() => props.onImportBackup(importFile, importMode), '백업을 불러왔어요.');
             }}
           >

@@ -1,6 +1,7 @@
 // 읽기 전용 빌드에 기록과 이미지를 넣습니다.
 // 데이터 폴더의 기록과 설정을 <out>/data/data.json 으로 쓰고, 이미지는 <out>/data/files/<기록 id>/ 아래에 같은 파일 이름으로 복사합니다.
 // 저장소의 예시 기록(data-sample)도 <out>/sample/ 아래에 같은 모양으로 넣어, 화면의 샘플 보기에서 씁니다.
+// 분기 요약(summaries)은 나만 보는 글이라 넣지 않습니다.
 // 앱은 읽기 전용 빌드에서 저장 서버 대신 이 파일들을 읽습니다(src/lib/api.ts).
 // 실행은 node scripts/build-static.mjs <out> [데이터 폴더] 로 합니다.
 // 데이터 폴더를 주지 않으면 .env.local 의 WORKLOG_DATA_DIR, 그것도 없으면 프로젝트 안 data 를 씁니다.

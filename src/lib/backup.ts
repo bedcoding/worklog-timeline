@@ -1,9 +1,10 @@
 import { blobToDataURL, fetchImageBlob } from './images';
 import { normalizeRecord, normalizeSettings } from './normalize';
+import { normalizeSummaries } from './summaries';
 import type { ImageEntry, Settings, WorkRecord } from './types';
 
 /**
- * 백업 파일(JSON). 기록, 설정, 이미지(데이터 URL)를 파일 하나에 담습니다.
+ * 백업 파일(JSON). 기록, 설정, 분기 요약, 이미지(데이터 URL)를 파일 하나에 담습니다.
  * 다른 PC로 옮기거나 팀원 기록을 모을 때 씁니다. 데이터 폴더를 통째로 복사해도 백업이 됩니다.
  */
 export const BACKUP_APP = 'worklog-timeline';
@@ -23,6 +24,7 @@ interface BackupFile {
   exportedAt: string;
   settings: Settings;
   records: WorkRecord[];
+  summaries: Record<string, string>;
   images: BackupImage[];
 }
 
@@ -30,9 +32,16 @@ export interface ParsedBackup {
   records: WorkRecord[];
   images: Map<string, BackupImage>;
   settings: Settings;
+  /** 분기 요약이 생기기 전에 받은 백업이면 null */
+  summaries: Record<string, string> | null;
 }
 
-export async function buildBackup(records: WorkRecord[], settings: Settings, images: Map<string, ImageEntry>): Promise<Blob> {
+export async function buildBackup(
+  records: WorkRecord[],
+  settings: Settings,
+  summaries: Record<string, string>,
+  images: Map<string, ImageEntry>,
+): Promise<Blob> {
   const list: BackupImage[] = [];
   for (const record of records) {
     for (const ref of record.images) {
@@ -47,6 +56,7 @@ export async function buildBackup(records: WorkRecord[], settings: Settings, ima
     settings,
     // 폴더 안 파일 이름(file)은 이 PC에서만 맞는 값이라 빼고, 불러올 때 새로 정합니다
     records: records.map((r) => ({ ...r, images: r.images.map((ref) => ({ id: ref.id, label: ref.label, name: ref.name })) })),
+    summaries,
     images: list,
   };
   return new Blob([JSON.stringify(file)], { type: 'application/json' });
@@ -74,5 +84,5 @@ export async function readBackup(file: File): Promise<ParsedBackup> {
       images.set(id, { id, name: typeof img.name === 'string' ? img.name : 'image', dataUrl });
     }
   }
-  return { records, images, settings: normalizeSettings(d.settings) };
+  return { records, images, settings: normalizeSettings(d.settings), summaries: d.summaries ? normalizeSummaries(d.summaries) : null };
 }

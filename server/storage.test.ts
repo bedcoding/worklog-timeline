@@ -42,6 +42,31 @@ afterEach(async () => {
 const ls = async (sub: string) => (await fs.readdir(path.join(dir, sub)).catch(() => [] as string[])).sort();
 const readJson = async (sub: string) => JSON.parse(await fs.readFile(path.join(dir, sub), 'utf8'));
 
+describe('분기 요약', () => {
+  it('분기마다 글 파일로 저장하고 다시 읽는다', async () => {
+    expect((await storage.load()).summaries).toEqual({});
+    expect(await storage.saveSummary('2026-Q4', { text: '  도구를 만들었다.\r\n숫자: 커밋 10개\n\n' })).toBe('도구를 만들었다.\n숫자: 커밋 10개');
+    expect(await fs.readFile(path.join(dir, 'summaries/2026-Q4.md'), 'utf8')).toBe('도구를 만들었다.\n숫자: 커밋 10개\n');
+    await fs.writeFile(path.join(dir, 'summaries/메모.md'), '분기 이름이 아닌 파일');
+    expect((await storage.load()).summaries).toEqual({ '2026-Q4': '도구를 만들었다.\n숫자: 커밋 10개' });
+  });
+
+  it('비워서 저장하면 파일을 trash 로 옮긴다', async () => {
+    await storage.saveSummary('2026-Q3', { text: '지울 글' });
+    expect(await storage.saveSummary('2026-Q3', { text: '  ' })).toBe('');
+    expect(await ls('summaries')).toEqual([]);
+    expect((await ls('trash')).some((name) => name.endsWith('_2026-Q3.md'))).toBe(true);
+    expect(await storage.saveSummary('2026-Q3', { text: '' })).toBe('');
+  });
+
+  it('분기 이름이 아니거나 글이 아니면 받지 않는다', async () => {
+    await expect(storage.saveSummary('../settings', { text: 'x' })).rejects.toThrow('어느 분기');
+    await expect(storage.saveSummary('2026-Q5', { text: 'x' })).rejects.toThrow('어느 분기');
+    await expect(storage.saveSummary('2026-Q1', {})).rejects.toThrow('올바르지 않아요');
+    await expect(storage.saveSummary('2026-Q1', { text: 'x'.repeat(10_001) })).rejects.toThrow('1만 자');
+  });
+});
+
 describe('데이터 폴더 저장소', () => {
   it('빈 폴더에만 첫 내용을 넣는다', async () => {
     expect((await storage.load()).initialized).toBe(false);

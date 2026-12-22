@@ -3,6 +3,7 @@ import { ActivityCard } from './components/ActivityCard';
 import { DetailDialog } from './components/DetailDialog';
 import { ExportDialog } from './components/ExportDialog';
 import { Heading } from './components/Heading';
+import { QuarterSummary } from './components/QuarterSummary';
 import { ImageDialog } from './components/ImageDialog';
 import { RecordFormDialog } from './components/RecordFormDialog';
 import { SettingsDialog } from './components/SettingsDialog';
@@ -11,6 +12,7 @@ import { WeeklyLog } from './components/WeeklyLog';
 import { useToast } from './hooks/useToast';
 import { useWorklog } from './hooks/useWorklog';
 import { READ_ONLY, SAMPLE_VIEW } from './lib/mode';
+import { summaryKey } from './lib/summaries';
 import {
   listUnitFor,
   monthOf,
@@ -78,6 +80,8 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [viewer, setViewer] = useState<{ url: string; title: string } | null>(null);
   const [reveal, setReveal] = useState<{ id: string; nonce: number } | null>(null);
+  // 고치는 중인 분기 요약. 분기마다 따로 두어 다른 분기를 보고 와도 쓰던 글이 남습니다.
+  const [summaryDrafts, setSummaryDrafts] = useState<Record<string, string>>({});
 
   const { records, images, settings } = store;
 
@@ -107,6 +111,8 @@ export default function App() {
   const caption = rangeCaption(range);
   const builtLabel = stampLabel(store.builtAt);
   const periodKey = `${period.view}-${range.start}-${range.end}`;
+  // 분기 요약은 분기별 보기에서만 보여 줍니다. 읽기 전용 빌드에는 넣지 않습니다.
+  const quarterKey = !READ_ONLY && period.view === 'quarter' ? summaryKey(period.year, period.quarter) : null;
   const checkedRecords = useMemo(() => records.filter((r) => checked.has(r.id)), [records, checked]);
   const toolUsage = useMemo(() => {
     const map = new Map<string, number>();
@@ -186,6 +192,12 @@ export default function App() {
     setSelectedId(next.id);
     setImageIndex(0);
   };
+
+  const setSummaryDraft = (key: string, draft: string | undefined) =>
+    setSummaryDrafts((all) => {
+      const { [key]: _old, ...rest } = all;
+      return draft === undefined ? rest : { ...rest, [key]: draft };
+    });
 
   const setView = (view: ViewKind) => {
     const anchor = selected?.date ?? today;
@@ -397,6 +409,24 @@ export default function App() {
           </div>
         )}
         <Heading records={visible} />
+        {quarterKey && (
+          <QuarterSummary
+            key={quarterKey}
+            label={label}
+            text={store.summaries[quarterKey] ?? ''}
+            draft={summaryDrafts[quarterKey]}
+            onDraft={(draft) => setSummaryDraft(quarterKey, draft)}
+            onSave={async (text) => {
+              try {
+                await store.saveSummary(quarterKey, text);
+                setSummaryDraft(quarterKey, undefined);
+                show(text.trim() ? '요약을 저장했어요.' : '요약을 비웠어요.');
+              } catch (err) {
+                show(err instanceof Error ? err.message : '요약을 저장하지 못했어요.');
+              }
+            }}
+          />
+        )}
         <ActivityCard
           period={period}
           range={range}
