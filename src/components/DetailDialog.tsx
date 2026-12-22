@@ -4,6 +4,7 @@ import { dottedDate, weekdayEn } from '../lib/dates';
 import { ACCEPT_ATTR, hasFiles, imagesFromClipboard, imagesFromDrop } from '../lib/images';
 import { READ_ONLY } from '../lib/mode';
 import type { ImageEntry, Settings, WorkRecord } from '../lib/types';
+import { shortLabel } from '../lib/util';
 import { WORK_TYPES } from '../lib/workTypes';
 import { IconChevronLeft, IconChevronRight, IconClose, IconEdit, IconExpand, IconImage, IconStar, IconTrash } from './Icons';
 import { Modal } from './Modal';
@@ -156,7 +157,11 @@ export function DetailDialog(props: DetailDialogProps) {
               </div>
               <div className="stage">
                 {entry && current ? (
-                  <img src={entry.url} alt={`${record.title}의 ${current.label}`} />
+                  <>
+                    {/* 캡처와 상자의 비율이 다르면 빈 곳이 남아서, 같은 캡처를 흐리게 깔아 채웁니다 */}
+                    <img className="stage-fill" src={entry.url} alt="" aria-hidden="true" />
+                    <img src={entry.url} alt={`${record.title}의 ${current.label}`} />
+                  </>
                 ) : (
                   <div className="stage-empty">
                     <strong>{READ_ONLY ? '증빙 이미지가 없어요.' : '증빙 이미지가 아직 없어요.'}</strong>
@@ -165,7 +170,7 @@ export function DetailDialog(props: DetailDialogProps) {
                 )}
                 {record.sample && entry && <span className="demo-mark">가상 증빙 화면</span>}
               </div>
-              <div className="evidence-footer">
+              {refs.length > 0 && (
                 <div className="thumbnails" role="group" aria-label="증빙 이미지 선택">
                   {refs.map((ref, i) => {
                     const thumb = images.get(ref.id);
@@ -175,16 +180,16 @@ export function DetailDialog(props: DetailDialogProps) {
                         type="button"
                         className={`thumb${i === index ? ' active' : ''}`}
                         aria-pressed={i === index}
+                        title={ref.label}
                         onClick={() => props.onImageIndex(i)}
                       >
                         {thumb ? <img src={thumb.url} alt="" /> : <span className="thumb-missing" />}
-                        {ref.label}
+                        <span className="thumb-label">{shortLabel(ref.label)}</span>
                       </button>
                     );
                   })}
                 </div>
-                {current && <span className="filename">{current.name}</span>}
-              </div>
+              )}
             </div>
             <article className="detail">
               <div className="detail-meta">
@@ -259,7 +264,8 @@ export function DetailDialog(props: DetailDialogProps) {
 
 /**
  * 기록 내용을 보여 주고, 내용 안의 사례 묶음과 이어 쓴 날짜 줄은 표로 바꿉니다.
- * 상세 화면은 폭이 좁아서 사례는 Word처럼 가로 세 칸으로 두지 않고, 사례마다 항목을 머리로 둔 세로 표로 보여 줍니다.
+ * 상세 화면은 폭이 좁아서 사례는 Word처럼 가로 세 칸으로 두지 않습니다.
+ * 사례마다 항목을 머리로 두고, 이름표 아래에 글을 놓아 글이 칸 폭을 다 쓰게 합니다.
  */
 function Description({ text }: { text: string }) {
   return (
@@ -287,23 +293,15 @@ function Description({ text }: { text: string }) {
         ) : (
           <div key={i} className="case-tables">
             {part.rows.map((row, j) => (
-              <table key={j} className="case-table">
-                <thead>
-                  <tr>
-                    <th colSpan={2}>{row.item || `사례 ${j + 1}`}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <th scope="row">AI 초안</th>
-                    <td>{row.draft}</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">담당자 수정본</th>
-                    <td>{row.revised}</td>
-                  </tr>
-                </tbody>
-              </table>
+              <section key={j} className="case-view">
+                <h3>{row.item || `사례 ${j + 1}`}</h3>
+                <dl>
+                  <dt>AI 초안</dt>
+                  <dd>{row.draft}</dd>
+                  <dt>담당자 수정본</dt>
+                  <dd className="case-revised">{row.revised}</dd>
+                </dl>
+              </section>
             ))}
           </div>
         ),

@@ -625,7 +625,7 @@ dialog:focus {
   }
 }
 
-/* 상세 화면의 기록 내용: 글은 쓴 줄 그대로 보이고, 사례는 항목을 머리로 둔 세로 표로, 이어 쓴 날짜 줄은 두 칸 표로 보입니다 */
+/* 상세 화면의 기록 내용: 글은 쓴 줄 그대로 보이고, 사례는 항목을 머리로 둔 상자로, 이어 쓴 날짜 줄은 두 칸 표로 보입니다 */
 .description p {
   margin: 0;
   white-space: pre-line;
@@ -640,9 +640,47 @@ dialog:focus {
 .case-tables {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
-.case-table,
+/* 사례 하나: 이름표를 글 위에 두어 글이 칸 폭을 다 쓰게 하고, 담당자 수정본은 옅은 바탕으로 구분합니다 */
+.case-view {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+.case-view h3 {
+  margin: 0;
+  padding: 8px 12px;
+  background: #e7ebe0;
+  font-size: 12px;
+  font-weight: 650;
+}
+.case-view dl {
+  margin: 0;
+}
+.case-view dt {
+  padding: 9px 12px 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.case-view dd {
+  margin: 0;
+  padding: 1px 12px 10px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.case-view dt:has(+ .case-revised) {
+  border-top: 1px solid var(--line);
+  color: #55713a;
+}
+.case-view dt:has(+ .case-revised),
+.case-view .case-revised {
+  background: #f6faef;
+}
 .date-table {
   width: 100%;
   border-collapse: collapse;
@@ -650,11 +688,6 @@ dialog:focus {
   line-height: 1.6;
   color: var(--ink);
 }
-.case-table {
-  table-layout: fixed;
-}
-.case-table th,
-.case-table td,
 .date-table th,
 .date-table td {
   padding: 6px 8px;
@@ -663,7 +696,6 @@ dialog:focus {
   vertical-align: top;
   word-break: keep-all;
 }
-.case-table thead th,
 .date-table thead th {
   background: #e7ebe0;
   font-weight: 600;
@@ -672,12 +704,6 @@ dialog:focus {
 .date-table td:first-child {
   width: 1%;
   white-space: nowrap;
-  color: var(--muted);
-}
-.case-table tbody th {
-  width: 6.2em;
-  background: #f4f6ef;
-  font-weight: 600;
   color: var(--muted);
 }
 .tool-picker {

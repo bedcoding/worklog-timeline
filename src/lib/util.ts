@@ -23,6 +23,11 @@ export function isOffline(err: unknown): boolean {
 }
 
 /** 파일 이름에 못 쓰는 문자를 지우고 공백을 줄입니다 */
+/** 증빙 설명에서 되풀이되는 앞머리를 뺍니다. "화면 캡처(타이틀)"은 "타이틀"이 됩니다. */
+export function shortLabel(label: string): string {
+  return /^화면 캡처\((.+)\)$/.exec(label.trim())?.[1] ?? label;
+}
+
 export function safeFileName(text: string, max = 40): string {
   const cleaned = text
     .replace(/[\\/:*?"<>|]/g, '')

@@ -283,6 +283,17 @@ main {
   object-fit: contain;
   display: block;
 }
+/* 캡처와 비율이 달라 남는 자리는 같은 캡처를 흐리게 깔아 채웁니다 */
+.stage .stage-fill {
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  filter: blur(40px);
+  transform: scale(1.2);
+}
+.stage .stage-fill + img {
+  position: relative;
+}
 .stage .demo-mark {
   position: absolute;
   bottom: 12px;
@@ -296,46 +307,49 @@ main {
   letter-spacing: 0.2px;
   color: #55624a;
 }
-.evidence-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+/* 증빙 고르기: 칸 폭을 모두 같게 두고, 그림 아래에 설명을 놓습니다 */
+.thumbnails {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 10px;
   padding-top: 12px;
 }
-.thumbnails {
-  display: flex;
-  gap: 7px;
-}
 .thumb {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 7px;
+  min-width: 0;
   background: white;
   border: 1px solid var(--line);
-  padding: 4px 9px 4px 4px;
-  border-radius: 7px;
-  font-size: 10px;
-  line-height: 1.2;
+  padding: 5px 5px 8px;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: left;
 }
 .thumb.active {
   border-color: #6d884c;
   background: #f6faef;
 }
-.thumb img {
-  width: 33px;
-  height: 24px;
+.thumb img,
+.thumb .thumb-missing {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
   object-fit: cover;
-  border-radius: 3px;
+  object-position: top;
+  border-radius: 5px;
   background: #e7eedd;
 }
-.filename {
-  font-size: 10px;
-  color: var(--muted);
+.thumb-label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 38%;
+  padding: 0 4px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .detail {
   padding: 23px 24px 18px;
@@ -754,9 +768,6 @@ dialog::backdrop {
   }
   .stage {
     height: 300px;
-  }
-  .filename {
-    display: none;
   }
   .heading h1 {
     font-size: 26px;
@@ -1738,7 +1749,7 @@ main {
   margin: 4px;
 }
 .work-modal {
-  width: min(1090px, calc(100vw - 36px));
+  width: min(1180px, calc(100vw - 36px));
   max-width: none;
   max-height: calc(100dvh - 36px);
   padding: 0;
@@ -1784,13 +1795,19 @@ main {
   box-shadow: none;
   border: 0;
   border-radius: 0;
-  grid-template-columns: minmax(0, 1fr) 330px;
+  grid-template-columns: minmax(0, 1fr) 420px;
 }
 .work-modal .evidence {
   padding: 17px 19px 14px;
 }
+/* 캡처 대부분이 16:10이라 상자도 같은 비율로 두어 좌우가 비지 않게 합니다 */
 .work-modal .stage {
-  height: 335px;
+  height: auto;
+  aspect-ratio: 16 / 10;
+}
+.work-modal .stage:has(.stage-empty) {
+  aspect-ratio: auto;
+  height: 260px;
 }
 .work-modal .detail {
   min-height: 459px;
@@ -1852,9 +1869,6 @@ main {
   .tick {
     top: 110px;
   }
-  .work-modal .stage {
-    height: 335px;
-  }
 }
 @media (max-width: 1050px) {
   .stats {
@@ -1879,13 +1893,10 @@ main {
     padding: 16px;
   }
   .work-modal .showcase {
-    grid-template-columns: minmax(0, 1fr) 290px;
+    grid-template-columns: minmax(0, 1fr) 340px;
   }
   .work-modal .detail {
     padding: 20px;
-  }
-  .work-modal .stage {
-    height: 310px;
   }
   .sample {
     display: none;
@@ -2033,10 +2044,6 @@ main {
   }
   .work-modal .showcase {
     grid-template-columns: 1fr;
-  }
-  .work-modal .stage {
-    height: auto;
-    aspect-ratio: 1.75;
   }
   .work-modal .detail {
     min-height: 0;
