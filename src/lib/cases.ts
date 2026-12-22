@@ -1,4 +1,4 @@
-import { fromDay, isValidISO, pad2, toDay, yearOf, type DayRange } from './dates';
+import { fromDay, isValidISO, pad2, shortDate, spanLabel, toDay, weekdayKo, yearOf, type DayRange } from './dates';
 import type { WorkRecord } from './types';
 
 /** 기록 내용 안의 "AI 초안 → 담당자 수정" 사례 하나 */
@@ -155,6 +155,14 @@ export function workSpan(record: Pick<WorkRecord, 'date' | 'description'>): DayR
     }
   }
   return { start, end };
+}
+
+/**
+ * 기록 옆에 적는 날짜입니다. 하루에 끝난 일은 9/22 화, 여러 날 한 일은 11/3 ~ 12/21로 적습니다.
+ * 시작일만 적으면 몇 달 걸려 끝낸 일도 그날 끝난 것처럼 보여서, 걸친 기간을 적습니다.
+ */
+export function workLabel(record: Pick<WorkRecord, 'date' | 'description'>, span: DayRange = workSpan(record)): string {
+  return span.start === span.end ? `${shortDate(record.date)} ${weekdayKo(record.date)}` : spanLabel(span);
 }
 
 /** 기록 내용에 날짜 표가 하나라도 있는지 알려 줍니다 */

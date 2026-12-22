@@ -11,6 +11,7 @@ import {
   splitTrailingDates,
   withoutCases,
   withoutDates,
+  workLabel,
   workSpan,
 } from './cases';
 import { fromDay } from './dates';
@@ -123,6 +124,11 @@ describe('기록이 걸친 기간', () => {
 
   it('기록 날짜가 날짜 줄 뒤에 있으면 기록 날짜까지 늘린다', () => {
     expect(span('2026-09-30', '자잘한 요청을 고침.\n\n9. 3. 버튼 수정\n9. 15. 문구 수정')).toEqual(['2026-09-03', '2026-09-30']);
+  });
+
+  it('기록 옆에는 하루면 요일까지, 여러 날이면 시작일과 마지막 날을 적는다', () => {
+    expect(workLabel({ date: '2026-09-22', description: '화면을 고침.' })).toBe('9/22 화');
+    expect(workLabel({ date: '2026-11-03', description: '페이지를 만듦.\n\n11. 3.~11. 23. 첫 화면\n12. 17.~12. 21. 마지막 화면' })).toBe('11/3 ~ 12/21');
   });
 
   it('한 줄뿐인 날짜 줄도 그날 한 일로 보고, 날짜 줄이 없으면 기록 날짜 하루다', () => {

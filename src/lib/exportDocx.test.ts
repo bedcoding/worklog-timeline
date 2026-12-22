@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import { shortDate, weekdayKo } from './dates';
+import { shortDate, toDay, weekdayKo } from './dates';
 import { buildDocxExport, type DocxOptions } from './exportDocx';
 import type { ImageEntry, Settings, WorkRecord } from './types';
 
@@ -92,6 +92,11 @@ describe('Word 내보내기', () => {
     expect(body).toContain('목록 화면 개선');
     expect(body).toContain('날짜 입력 버그 수정');
     expect(core).toContain('업무 기록 (2026년 3분기)');
+  });
+
+  it('여러 날 걸린 기록은 넘겨받은 기간을 날짜 줄에 적는다', async () => {
+    const { body } = await build({ includeForm: false, spans: new Map([['a', { start: toDay('2026-07-14'), end: toDay('2026-09-02') }]]) });
+    expect(body).toContain('7/14 ~ 9/2');
   });
 
   it('날짜를 빼면 기록마다 맨 위의 날짜 줄을 넣지 않는다', async () => {

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../lib/api';
-import { hasCases, hasDates, plainRecord, withoutDates } from '../lib/cases';
+import { hasCases, hasDates, plainRecord, withoutDates, workSpan } from '../lib/cases';
 import { downloadBlob } from '../lib/download';
 import type { Png } from '../lib/images';
 import { READ_ONLY } from '../lib/mode';
 import { normalizeSettings } from '../lib/normalize';
-import { shortDate } from '../lib/dates';
+import { spanLabel } from '../lib/dates';
 import { buildReport, byDate, REPORT_FIELDS, reportFileName } from '../lib/report';
 import type { ImageEntry, ReportField, Settings, WorkRecord } from '../lib/types';
 import { isOffline } from '../lib/util';
@@ -148,8 +148,11 @@ function ExportBody({ records, settings, images, today, onClose, onSaveSettings,
     return dateTablesOff ? list.map((r) => (r.type === 'etc' ? r : { ...r, description: withoutDates(r.description) })) : list;
   }, [records, plainInUse, dateTablesOff]);
 
+  // 기록마다 걸친 기간. 날짜별로 한 일을 빼면 본문으로는 알 수 없어서, 빼기 전 기록으로 구합니다.
+  const spans = useMemo(() => new Map(records.map((r) => [r.id, workSpan(r)])), [records]);
+
   // 보고 분기는 기록 날짜로 정하고, 고쳐 쓴 값은 그 기간 글을 열쇠로 저장합니다
-  const base = useMemo(() => buildReport(shown, settings), [shown, settings]);
+  const base = useMemo(() => buildReport(shown, settings, spans), [shown, settings, spans]);
   const auto = base.autoPeriodText;
   const autoText = base.autoText;
   // draft 는 칸에 보이는 값, committed 는 손을 멈춘 뒤 문서와 설정에 반영한 값입니다
@@ -163,7 +166,7 @@ function ExportBody({ records, settings, images, today, onClose, onSaveSettings,
   const effectiveKey = JSON.stringify(applyDraft(settings, committed, auto, autoText));
   const effective = useMemo(() => JSON.parse(effectiveKey) as Settings, [effectiveKey]);
   const docKey = docKeyOf(effectiveKey, !skipForm, imagesBelow, hideDates, plainInUse, dateTablesOff);
-  const report = useMemo(() => buildReport(shown, effective), [shown, effective]);
+  const report = useMemo(() => buildReport(shown, effective, spans), [shown, effective, spans]);
   const fileName = reportFileName(report, effective, !skipForm);
   const pdfName = fileName.replace(/\.docx$/i, '.pdf');
   const imageCount = records.reduce((n, r) => n + r.images.length, 0);
@@ -255,6 +258,7 @@ function ExportBody({ records, settings, images, today, onClose, onSaveSettings,
           includeForm: !skipForm,
           imagesBelow,
           hideDates,
+          spans,
           toPng,
           signal,
           onProgress: (done, total) => {
@@ -275,7 +279,7 @@ function ExportBody({ records, settings, images, today, onClose, onSaveSettings,
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [shown, effective, skipForm, imagesBelow, hideDates, docKey, images, today]);
+  }, [shown, effective, spans, skipForm, imagesBelow, hideDates, docKey, images, today]);
 
   useEffect(() => {
     if (!done) return;
@@ -502,7 +506,7 @@ function ExportBody({ records, settings, images, today, onClose, onSaveSettings,
                     <li key={r.id}>
                       <label className={`check-line${included.has(r.id) ? '' : ' is-off'}`} title={title}>
                         <input type="checkbox" checked={included.has(r.id)} onChange={(e) => onCheckRecords([r.id], e.target.checked)} />
-                        <span className="export-record-date">{shortDate(r.date)}</span>
+                        <span className="export-record-date">{spanLabel(workSpan(r))}</span>
                         <span className="export-record-title">{title}</span>
                       </label>
                     </li>

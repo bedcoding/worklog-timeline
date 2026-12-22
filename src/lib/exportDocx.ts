@@ -14,8 +14,8 @@ import {
   WidthType,
   type ITableCellBorders,
 } from 'docx';
-import { splitContent, type CaseRow, type DateRow } from './cases';
-import { shortDate, weekdayKo } from './dates';
+import { splitContent, workLabel, type CaseRow, type DateRow } from './cases';
+import type { DayRange } from './dates';
 import { blobToPng, fetchImageBlob, imageSize, type Png } from './images';
 import { buildReport, type ReportLine, type ReportRow } from './report';
 import type { ImageEntry, Settings, WorkRecord } from './types';
@@ -69,8 +69,10 @@ export interface DocxOptions {
   includeForm?: boolean;
   /** 이미지를 내용 아래에 표 폭으로 크게 넣을지. 기본은 왼쪽 칸에 작게 넣고 오른쪽 칸에 내용을 씁니다. */
   imagesBelow?: boolean;
-  /** 기록마다 맨 위에 적는 날짜 줄(예: 9/3 목)을 뺄지. 기본은 넣습니다. */
+  /** 기록마다 맨 위에 적는 날짜 줄(예: 9/3 목, 11/3 ~ 12/21)을 뺄지. 기본은 넣습니다. */
   hideDates?: boolean;
+  /** 기록 id마다 걸친 기간. 날짜별로 한 일을 빼고 넘긴 기록은 본문으로 기간을 알 수 없어서, 빼기 전에 구한 값을 받습니다. */
+  spans?: ReadonlyMap<string, DayRange>;
   /** 같은 이미지를 여러 번 바꾸지 않도록 미리보기 창이 넘기는 변환 함수 */
   toPng?: (url: string) => Promise<Png>;
   onProgress?: (done: number, total: number) => void;
@@ -229,7 +231,7 @@ export async function buildDocxExport(
   images: Map<string, ImageEntry>,
   options: DocxOptions,
 ): Promise<Blob> {
-  const report = buildReport(records, settings);
+  const report = buildReport(records, settings, options.spans);
   const list = report.records;
   const toPng = options.toPng ?? imageToPng;
   const total = list.reduce((n, r) => n + r.images.length, 0);
@@ -305,7 +307,7 @@ export async function buildDocxExport(
     // 유형과 도구는 첫 쪽 표에 모아 적으므로 기록마다 되풀이하지 않습니다.
     // 사례 표는 기록 칸 안쪽 폭에 맞춥니다
     const inner = (below || !shots.length ? SHOT_WIDTH + NOTE_WIDTH : NOTE_WIDTH) - CELL_MARGINS.left - CELL_MARGINS.right;
-    const day = `${shortDate(r.date)} ${weekdayKo(r.date)}`;
+    const day = workLabel(r, options.spans?.get(r.id));
     // 이미지를 내용 아래에 넣을 때는 날짜와 제목을 회색 제목 줄로 따로 뺍니다.
     // 옆 칸에 넣을 때는 기록 줄이 쪽 사이에서 나뉠 수 있어서, 날짜와 제목은 다음 문단과 같은 쪽에 붙여 쪽 끝에 홀로 남지 않게 합니다.
     const notes: (Paragraph | Table)[] = below

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { toDay } from './dates';
 import { buildReport, linesToText, reportFileName, textToLines, type Report } from './report';
 import type { Settings, WorkRecord } from './types';
 
@@ -98,6 +99,32 @@ describe('buildReport', () => {
       'effects',
     );
     expect(text.split('\n').slice(0, 3)).toEqual(['큰 작업 2  효과 2', '큰 작업 1  효과 1', '9월 기타  기타 효과']);
+  });
+
+  it('효과는 늦게 끝난 일부터 적고 같은 날 끝났으면 먼저 시작한 일부터 적는다', () => {
+    const text = cell(
+      buildReport(
+        [
+          rec('2026-07-01', { type: 'dev', title: '오래 걸린 작업', description: '화면 제작\n\n7. 1.~8. 20. 화면 제작', effect: '효과 1' }),
+          rec('2026-07-10', { type: 'dev', title: '먼저 끝난 작업', description: '화면 제작\n\n7. 10.~7. 15. 화면 제작', effect: '효과 2' }),
+          rec('2026-08-11', { type: 'dev', title: '나중에 시작한 작업', description: '화면 제작\n\n8. 11.~8. 20. 화면 제작', effect: '효과 3' }),
+        ],
+        settings,
+      ),
+      'effects',
+    );
+    expect(text.split('\n')).toEqual(['오래 걸린 작업  효과 1', '나중에 시작한 작업  효과 3', '먼저 끝난 작업  효과 2']);
+  });
+
+  it('날짜별로 한 일을 뺀 기록도 미리 구한 기간을 받으면 효과 순서가 그대로다', () => {
+    const long = rec('2026-07-01', { id: 'long', type: 'dev', title: '오래 걸린 작업', effect: '효과 1' });
+    const late = rec('2026-08-11', { id: 'late', type: 'dev', title: '나중에 시작한 작업', effect: '효과 2' });
+    const end = toDay('2026-08-20');
+    const spans = new Map([
+      ['long', { start: toDay(long.date), end }],
+      ['late', { start: toDay(late.date), end }],
+    ]);
+    expect(cell(buildReport([long, late], settings, spans), 'effects').split('\n')).toEqual(['오래 걸린 작업  효과 1', '나중에 시작한 작업  효과 2']);
   });
 
   it('부서장 의견은 도구별 빈칸만 만든다', () => {

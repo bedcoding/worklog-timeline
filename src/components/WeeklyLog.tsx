@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type InputHTMLAttributes } from 'react';
-import { splitDescription } from '../lib/cases';
-import { groupLabel, groupStartOf, shortDate, toDay, weekdayKo, type ListUnit } from '../lib/dates';
+import { splitDescription, workLabel } from '../lib/cases';
+import { groupLabel, groupStartOf, toDay, type ListUnit } from '../lib/dates';
 import { READ_ONLY } from '../lib/mode';
 import { matchesSearch, searchTerms } from '../lib/search';
 import type { ImageEntry, WorkRecord } from '../lib/types';
@@ -302,9 +302,7 @@ function WorkRow({ record: r, active, checked, thumb, onCheck, onOpen, onToggleF
       </button>
       <button type="button" className="row-main" data-open={r.id} onClick={onOpen}>
         <span className="row-meta">
-          <span className="row-date">
-            {shortDate(r.date)} {weekdayKo(r.date)}
-          </span>
+          <span className="row-date">{workLabel(r)}</span>
           <span className="row-category" style={{ '--tint': type.tint, '--category-color': type.ink } as CSSProperties}>
             {type.label}
           </span>

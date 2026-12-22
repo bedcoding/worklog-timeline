@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { hasCases, plainRecord, splitContent } from '../lib/cases';
-import { dottedDate, weekdayEn } from '../lib/dates';
+import { hasCases, plainRecord, splitContent, workSpan } from '../lib/cases';
+import { dottedDate, fromDay, weekdayEn } from '../lib/dates';
 import { ACCEPT_ATTR, hasFiles, imagesFromClipboard, imagesFromDrop } from '../lib/images';
 import { READ_ONLY } from '../lib/mode';
 import type { ImageEntry, Settings, WorkRecord } from '../lib/types';
@@ -43,6 +43,7 @@ export function DetailDialog(props: DetailDialogProps) {
   // 고른 쪽은 기억해 두었다가 표가 있는 기록으로 넘어가면 다시 씁니다.
   const versions = !!record && hasCases(record.description);
   const view = record && (plainView && versions ? plainRecord(record) : record);
+  const span = record && workSpan(record);
 
   const refs = record?.images ?? [];
   const index = Math.min(imageIndex, Math.max(0, refs.length - 1));
@@ -194,8 +195,14 @@ export function DetailDialog(props: DetailDialogProps) {
             <article className="detail">
               <div className="detail-meta">
                 <span className="date-large">
-                  {dottedDate(record.date)}
-                  <span className="date-weekday">{weekdayEn(record.date)}</span>
+                  {span && span.start !== span.end ? (
+                    `${dottedDate(fromDay(span.start))} ~ ${dottedDate(fromDay(span.end))}`
+                  ) : (
+                    <>
+                      {dottedDate(record.date)}
+                      <span className="date-weekday">{weekdayEn(record.date)}</span>
+                    </>
+                  )}
                 </span>
                 <span className="meta-slash">/</span>
                 <span className="tag" style={{ color: WORK_TYPES[record.type].tagInk }}>

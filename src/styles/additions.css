@@ -949,7 +949,7 @@ dialog:focus {
 }
 .export-record-date {
   flex: none;
-  min-width: 30px;
+  min-width: 74px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }

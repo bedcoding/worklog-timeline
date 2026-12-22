@@ -1,3 +1,4 @@
+import { workSpan } from './cases';
 import { dateOf, fromDay, monthOf, quarterOfMonth, quarterRange, toDay, yearOf, type DayRange } from './dates';
 import type { ReportField, Settings, Tool, WorkRecord } from './types';
 import { formatHours, safeFileName } from './util';
@@ -105,7 +106,11 @@ const toolHead = (tool: Tool) => [tool.name.trim(), tool.seat.trim()].filter(Boo
 /** 2026. 9. 8. (해를 빼면 9. 8.) */
 const koDate = (iso: string, withYear: boolean) => `${withYear ? `${yearOf(iso)}. ` : ''}${monthOf(iso)}. ${dateOf(iso)}.`;
 
-export function buildReport(records: readonly WorkRecord[], settings: Settings): Report {
+/**
+ * 기록으로 보고서 칸을 채웁니다.
+ * spans 는 기록 id마다 걸친 기간입니다. 날짜별로 한 일을 빼고 넘긴 기록은 본문으로 기간을 알 수 없어서, 빼기 전에 구한 값을 받습니다.
+ */
+export function buildReport(records: readonly WorkRecord[], settings: Settings, spans?: ReadonlyMap<string, DayRange>): Report {
   const list = [...records].sort(byDate);
   const first = list[0]?.date;
   const last = list[list.length - 1]?.date;
@@ -194,12 +199,15 @@ export function buildReport(records: readonly WorkRecord[], settings: Settings):
     outputs.push({ text: '[기록이 없어요]', muted: true });
   }
 
-  // 활용 사례와 효과: 최근 기록부터 적습니다.
+  // 활용 사례와 효과: 늦게 끝난 일부터 적고, 같은 날 끝났으면 먼저 시작한 일부터 적습니다.
+  // 시작일로만 늘어놓으면 오래 걸린 큰 작업이 나중에 시작한 작은 작업 뒤로 밀립니다.
   // 자잘한 작업을 묶은 기타 기록은 큰 작업 뒤로 보내서, 여섯 줄 안에 큰 작업이 먼저 들어가게 합니다.
   const withEffect = [...list]
     .reverse()
     .filter((r) => r.effect.trim())
-    .sort((a, b) => Number(a.type === 'etc') - Number(b.type === 'etc'));
+    .map((r) => ({ r, etc: Number(r.type === 'etc'), ...(spans?.get(r.id) ?? workSpan(r)) }))
+    .sort((a, b) => a.etc - b.etc || b.end - a.end || a.start - b.start)
+    .map(({ r }) => r);
   const effects: ReportLine[] = withEffect.slice(0, 6).map((r) => ({ head: r.title, text: oneLine(r.effect) }));
   if (withEffect.length > 6) effects.push({ text: `그 밖에 효과를 적은 기록 ${withEffect.length - 6}건` });
   if (!withEffect.length) effects.push({ text: '[업무별로 이전 방식과 지금을 비교한 효과]', muted: true });
