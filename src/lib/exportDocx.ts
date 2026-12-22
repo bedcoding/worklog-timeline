@@ -41,8 +41,12 @@ const SMALL_TEXT = 17;
 /** 기록 표: 왼쪽 증빙 칸과 오른쪽 작업 칸의 폭(twip). 합은 양식 표와 같습니다. */
 const SHOT_WIDTH = 5300;
 const NOTE_WIDTH = LABEL_WIDTH + BODY_WIDTH - SHOT_WIDTH;
-/** 기록 내용 안 날짜 표의 날짜 칸 폭(twip). 8. 11.~8. 13. 같은 기간이 한 줄에 들어갑니다. */
-const DATE_WIDTH = 1300;
+/**
+ * 기록 내용 안 날짜 표의 날짜 칸 폭(twip).
+ * 10. 27.~10. 30.처럼 월과 일이 모두 두 자리인 기간도 한 줄에 들어갑니다.
+ * 이 기간은 맑은 고딕 9pt로 1203twip이고, 칸 안쪽 여백 216twip을 더하면 1419twip입니다.
+ */
+const DATE_WIDTH = 1500;
 /** 증빙 칸에 들어가는 이미지 크기(px). 칸 폭에서 안쪽 여백을 뺀 만큼입니다. */
 const MAX_IMAGE_WIDTH = 330;
 const MAX_IMAGE_HEIGHT = 460;
