@@ -25,6 +25,12 @@ export interface WorkRecord {
   /** 효과와 메모: 이전 방식과 비교, 한계 */
   effect: string;
   /**
+   * 바로 가기: 직접 들어가 볼 수 있는 주소를 한 줄에 하나씩 "이름: 주소"로 적은 글.
+   * 상세 화면과 Word, PDF에서 누르면 열립니다.
+   * 적었을 때만 record.json 에 남깁니다.
+   */
+  links?: string;
+  /**
    * 작성 근거: 내용과 숫자를 어디서 확인했는지 한 줄에 하나씩 적은 글.
    * 상세 화면에만 보여 주고 Word와 PDF에는 넣지 않습니다.
    * 적었을 때만 record.json 에 남깁니다.
@@ -106,6 +112,7 @@ export interface RecordDraft {
   title: string;
   description: string;
   effect: string;
+  links?: string;
   basis?: string;
   plain?: PlainVersion;
   featured?: boolean;

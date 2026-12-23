@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { hasCases, plainRecord, splitContent, workSpan } from '../lib/cases';
 import { dottedDate, fromDay, weekdayEn } from '../lib/dates';
 import { ACCEPT_ATTR, hasFiles, imagesFromClipboard, imagesFromDrop } from '../lib/images';
+import { parseLinks } from '../lib/links';
 import { READ_ONLY } from '../lib/mode';
 import { parseSummary } from '../lib/summaries';
 import type { ImageEntry, Settings, WorkRecord } from '../lib/types';
@@ -217,6 +218,7 @@ export function DetailDialog(props: DetailDialogProps) {
                 )}
               </div>
               <h2>{view?.title}</h2>
+              {record.links && <Links text={record.links} />}
               {view?.description && <Description text={view.description} />}
               {tools.length > 0 && (
                 <div className="tool-row">
@@ -268,6 +270,22 @@ export function DetailDialog(props: DetailDialogProps) {
         </>
       )}
     </Modal>
+  );
+}
+
+/** 직접 들어가 볼 수 있는 주소. 읽기 전에 눌러 볼 수 있게 제목 바로 아래에 둡니다. */
+function Links({ text }: { text: string }) {
+  return (
+    <ul className="record-links" aria-label="바로 가기">
+      {parseLinks(text).map((link, i) => (
+        <li key={i}>
+          <a href={link.url} target="_blank" rel="noopener noreferrer">
+            {link.label}
+          </a>
+          {link.note && <span>{link.note}</span>}
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -124,6 +124,15 @@ describe('데이터 폴더 저장소', () => {
     expect('basis' in (await readJson('records/2026-10-01_a1b2c3d4/record.json'))).toBe(false);
   });
 
+  it('바로 가기는 적었을 때만 효과 다음 자리에 저장하고, 비우면 뺀다', async () => {
+    await storage.saveRecord({ record: record({ effect: '효과', links: ' 이벤트 페이지: https://example.com ', basis: '근거' }), uploads: [] });
+    const saved = await readJson('records/2026-10-01_a1b2c3d4/record.json');
+    expect(saved.links).toBe('이벤트 페이지: https://example.com');
+    expect(Object.keys(saved).slice(5, 8)).toEqual(['effect', 'links', 'basis']);
+    await storage.saveRecord({ record: record({ links: ' ' }), uploads: [] });
+    expect('links' in (await readJson('records/2026-10-01_a1b2c3d4/record.json'))).toBe(false);
+  });
+
   it('대표 업무 표시는 켰을 때만 도구 다음 자리에 저장하고, 끄면 뺀다', async () => {
     await storage.saveRecord({ record: record({ featured: true }), uploads: [] });
     const saved = await readJson('records/2026-10-01_a1b2c3d4/record.json');

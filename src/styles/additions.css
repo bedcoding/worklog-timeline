@@ -706,6 +706,32 @@ dialog:focus {
   white-space: nowrap;
   color: var(--muted);
 }
+/* 바로 가기: 누르면 열리는 주소인 줄 알게 밑줄을 긋고, 뒤에 붙는 메모는 흐리게 둡니다 */
+.record-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.record-links a {
+  color: var(--green-deep);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.record-links a:hover {
+  color: var(--ink);
+}
+.record-links span {
+  margin-left: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
 /* 작성 근거: 본문보다 작고 흐린 글씨로 맨 아래에 두고, 줄 앞의 이름만 진하게 해서 찾기 쉽게 합니다 */
 .basis {
   margin-bottom: 16px;

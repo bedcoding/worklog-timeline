@@ -1,6 +1,7 @@
 import {
   BorderStyle,
   Document,
+  ExternalHyperlink,
   HeadingLevel,
   ImageRun,
   Packer,
@@ -17,6 +18,7 @@ import {
 import { splitContent, workLabel, type CaseRow, type DateRow } from './cases';
 import type { DayRange } from './dates';
 import { blobToPng, fetchImageBlob, imageSize, type Png } from './images';
+import { parseLinks } from './links';
 import { buildReport, type ReportLine, type ReportRow } from './report';
 import type { ImageEntry, Settings, WorkRecord } from './types';
 import { isOffline } from './util';
@@ -26,6 +28,8 @@ const FORM_TITLE = '분기별 업무결과물 보고서';
 const FONT = 'Malgun Gothic';
 const MUTED = '71786F';
 const PLACEHOLDER = '8C8C8C';
+/** Word가 링크에 쓰는 파란색 */
+const LINK = '0563C1';
 /** 결재 양식 문서와 같은 A4 여백과 표 폭(twip) */
 const PAGE = { width: 11906, height: 16838 };
 export const MARGIN = { top: 850, right: 1134, bottom: 850, left: 1134 };
@@ -158,6 +162,18 @@ function lineParagraph(line: ReportLine): Paragraph {
     runs.push(new TextRun({ text: line.head ? `  ${line.text}` : line.text, size: CELL_TEXT, color: line.muted ? PLACEHOLDER : undefined }));
   }
   return new Paragraph({ spacing: { before: line.gap ? 120 : 0, after: 60, line: 288 }, children: runs });
+}
+
+/** 바로 가기 한 줄. 받은 사람이 Word와 PDF에서도 눌러 볼 수 있게 이름에 링크를 겁니다. */
+function linkParagraphs(text: string): Paragraph[] {
+  const links = parseLinks(text);
+  if (!links.length) return [];
+  const children = links.flatMap((link, i) => [
+    ...(i ? [new TextRun({ text: ', ', size: CELL_TEXT })] : []),
+    new ExternalHyperlink({ link: link.url, children: [new TextRun({ text: link.label, size: CELL_TEXT, color: LINK, underline: {} })] }),
+    ...(link.note ? [new TextRun({ text: ` (${link.note})`, size: SMALL_TEXT, color: MUTED })] : []),
+  ]);
+  return [new Paragraph({ spacing: { after: 100, line: 288 }, children: [new TextRun({ text: '바로 가기  ', bold: true, size: CELL_TEXT }), ...children] })];
 }
 
 /** 전자결재 양식과 같은 두 칸 표. 왼쪽은 회색 칸 이름, 오른쪽은 채운 내용입니다. */
@@ -318,6 +334,7 @@ export async function buildDocxExport(
             : [new Paragraph({ keepNext: true, spacing: { after: 40 }, children: [new TextRun({ text: day, color: MUTED, size: SMALL_TEXT })] })]),
           new Paragraph({ keepNext: true, spacing: { after: 100, line: 288 }, children: [new TextRun({ text: r.title, bold: true, size: 20 })] }),
         ];
+    notes.push(...linkParagraphs(r.links ?? ''));
     // 내용에 "AI 초안:"과 "담당자 수정:" 줄이 짝으로 있으면 그 부분은 사례 표로, 날짜로 시작하는 줄이 이어지면 날짜 표로 바꿉니다
     const parts = splitContent(r.description.trim());
     // 이미지를 옆 칸에 넣을 때 내용 맨 끝의 날짜 표는 기록 칸 아래에 표 폭 그대로 따로 넣습니다.

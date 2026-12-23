@@ -89,6 +89,7 @@ export function normalizeRecord(raw: unknown): WorkRecord | null {
   if (!SAFE_ID.test(id) || !title || !isValidISO(r.date)) return null;
   const images = Array.isArray(r.images) ? r.images.map(normalizeImage).filter((i): i is ImageRef => !!i) : [];
   const plain = normalizePlain(r.plain);
+  const links = str(r.links).trim();
   const basis = str(r.basis).trim();
   const now = Date.now();
   return {
@@ -98,6 +99,7 @@ export function normalizeRecord(raw: unknown): WorkRecord | null {
     type: isWorkType(r.type) ? r.type : 'etc',
     description: str(r.description),
     effect: str(r.effect),
+    ...(links ? { links } : {}),
     ...(basis ? { basis } : {}),
     ...(plain ? { plain } : {}),
     toolIds: Array.isArray(r.toolIds) ? r.toolIds.filter((t): t is string => typeof t === 'string') : [],

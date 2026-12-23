@@ -40,7 +40,7 @@ const toPng = async () => ({ data: PNG.buffer, width: 1, height: 1 });
 async function build(options: Partial<DocxOptions> = {}, list: WorkRecord[] = records) {
   const blob = await buildDocxExport(list, settings, images, { generatedOn: '2026-10-06', toPng, ...options });
   const zip = await JSZip.loadAsync(await blob.arrayBuffer());
-  return { body: await zip.file('word/document.xml')!.async('string'), core: await zip.file('docProps/core.xml')!.async('string') };
+  return { body: await zip.file('word/document.xml')!.async('string'), core: await zip.file('docProps/core.xml')!.async('string'), rels: await zip.file('word/_rels/document.xml.rels')!.async('string') };
 }
 
 describe('Word 내보내기', () => {
@@ -97,6 +97,20 @@ describe('Word 내보내기', () => {
   it('여러 날 걸린 기록은 넘겨받은 기간을 날짜 줄에 적는다', async () => {
     const { body } = await build({ includeForm: false, spans: new Map([['a', { start: toDay('2026-07-14'), end: toDay('2026-09-02') }]]) });
     expect(body).toContain('7/14 ~ 9/2');
+  });
+
+  it('바로 가기는 제목과 내용 사이에 누르면 열리는 링크로 넣는다', async () => {
+    const links = '이벤트 페이지: https://example.com/event?a=1&b=2\n상품 페이지: https://example.com/shop (로그인해야 보임)';
+    for (const imagesBelow of [false, true]) {
+      const { body, rels } = await build({ includeForm: false, imagesBelow }, [rec('a', '2026-07-14', '이벤트 준비', { links })]);
+      expect(body.match(/<w:hyperlink /g)).toHaveLength(2);
+      expect(body).toMatch(/<w:hyperlink [^>]*>(?:(?!<\/w:hyperlink>)[\s\S])*이벤트 페이지/);
+      expect(body).toContain('(로그인해야 보임)');
+      expect(rels).toContain('Target="https://example.com/event?a=1&amp;b=2" TargetMode="External"');
+      expect(body.indexOf('이벤트 준비')).toBeLessThan(body.indexOf('바로 가기'));
+      expect(body.indexOf('바로 가기')).toBeLessThan(body.indexOf('이벤트 준비 설명'));
+    }
+    expect((await build({ includeForm: false })).body).not.toContain('바로 가기');
   });
 
   it('날짜를 빼면 기록마다 맨 위의 날짜 줄을 넣지 않는다', async () => {
