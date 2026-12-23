@@ -24,6 +24,12 @@ export interface WorkRecord {
   description: string;
   /** 효과와 메모: 이전 방식과 비교, 한계 */
   effect: string;
+  /**
+   * 작성 근거: 내용과 숫자를 어디서 확인했는지 한 줄에 하나씩 적은 글.
+   * 상세 화면에만 보여 주고 Word와 PDF에는 넣지 않습니다.
+   * 적었을 때만 record.json 에 남깁니다.
+   */
+  basis?: string;
   /** 표 없는 버전으로 따로 쓴 글. 위의 제목, 내용, 효과는 표 있는 버전입니다. */
   plain?: PlainVersion;
   /**
@@ -100,6 +106,7 @@ export interface RecordDraft {
   title: string;
   description: string;
   effect: string;
+  basis?: string;
   plain?: PlainVersion;
   featured?: boolean;
 }

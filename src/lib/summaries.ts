@@ -11,7 +11,7 @@ export const MAX_SUMMARY_LENGTH = 10_000;
 
 export const summaryKey = (year: number, quarter: number) => `${year}-Q${quarter}`;
 
-/** 요약 글 한 줄. head 는 "기억할 판단: "처럼 줄 앞에 붙인 이름입니다. */
+/** 요약 글 한 줄. head 는 "기억할 판단: "처럼 줄 앞에 붙인 이름입니다. 기록의 작성 근거도 같은 꼴로 적어서 함께 씁니다. */
 export interface SummaryLine {
   head?: string;
   text: string;

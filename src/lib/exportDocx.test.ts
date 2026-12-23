@@ -60,13 +60,13 @@ describe('Word 내보내기', () => {
     expect(body).not.toContain('기록과 증빙');
   });
 
-  it('대표 업무 표시는 Word 내용을 바꾸지 않는다', async () => {
+  it('대표 업무 표시와 작성 근거는 Word 내용을 바꾸지 않는다', async () => {
     // 그림 개체 번호는 문서를 만들 때마다 늘어나서 비교에서 뺍니다
     const same = (xml: string) => xml.replace(/(<wp:docPr|<pic:cNvPr) id="\d+"/g, '$1 id=""');
-    const featured = records.map((r, i) => (i === 0 ? { ...r, featured: true } : r));
+    const marked = records.map((r, i) => (i === 0 ? { ...r, featured: true, basis: '정렬 기준: 8월 11일 커밋' } : r));
     for (const imagesBelow of [false, true]) {
       const plain = await build({ imagesBelow });
-      expect(same((await build({ imagesBelow }, featured)).body)).toBe(same(plain.body));
+      expect(same((await build({ imagesBelow }, marked)).body)).toBe(same(plain.body));
     }
   });
 

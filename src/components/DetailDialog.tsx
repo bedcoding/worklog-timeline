@@ -3,6 +3,7 @@ import { hasCases, plainRecord, splitContent, workSpan } from '../lib/cases';
 import { dottedDate, fromDay, weekdayEn } from '../lib/dates';
 import { ACCEPT_ATTR, hasFiles, imagesFromClipboard, imagesFromDrop } from '../lib/images';
 import { READ_ONLY } from '../lib/mode';
+import { parseSummary } from '../lib/summaries';
 import type { ImageEntry, Settings, WorkRecord } from '../lib/types';
 import { shortLabel } from '../lib/util';
 import { WORK_TYPES } from '../lib/workTypes';
@@ -232,6 +233,7 @@ export function DetailDialog(props: DetailDialogProps) {
                   {view?.effect || (READ_ONLY ? '적어 둔 효과가 없어요.' : '아직 적지 않았어요. 수정 버튼을 눌러 이전 방식과 비교한 효과를 적어 두세요.')}
                 </dd>
               </dl>
+              {record.basis && <Basis text={record.basis} />}
               <label className="detail-check">
                 <input type="checkbox" checked={checked} onChange={(e) => props.onToggleCheck(e.target.checked)} />
                 선택 내보내기에 포함
@@ -266,6 +268,26 @@ export function DetailDialog(props: DetailDialogProps) {
         </>
       )}
     </Modal>
+  );
+}
+
+/** 티켓 번호(ABC-123). 줄 끝의 붙임표에서 갈라지지 않게 한 덩어리로 묶습니다. */
+const TICKET = /([A-Z]{2,10}-\d+)/;
+
+/** 내용과 숫자를 어디서 확인했는지. 본문을 읽는 데 걸리지 않게 맨 아래에 작은 글씨로 둡니다. */
+function Basis({ text }: { text: string }) {
+  return (
+    <section className="basis">
+      <h3>작성 근거</h3>
+      <ul>
+        {parseSummary(text).map((line, i) => (
+          <li key={i}>
+            {line.head && <strong>{line.head}</strong>}{' '}
+            {line.text.split(TICKET).map((part, j) => (j % 2 ? <span key={j}>{part}</span> : part))}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

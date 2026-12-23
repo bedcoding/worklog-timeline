@@ -114,6 +114,16 @@ describe('데이터 폴더 저장소', () => {
     expect((await readJson('records/2026-10-01_a1b2c3d4/record.json')).plain).toBeUndefined();
   });
 
+  it('작성 근거는 적었을 때만 효과 다음 자리에 저장하고, 비우면 뺀다', async () => {
+    await storage.saveRecord({ record: record({ effect: '효과', basis: ' 정렬 기준: 8월 11일 커밋\n처리 시간: 직접 잼 ' }), uploads: [] });
+    const saved = await readJson('records/2026-10-01_a1b2c3d4/record.json');
+    expect(saved.basis).toBe('정렬 기준: 8월 11일 커밋\n처리 시간: 직접 잼');
+    expect(Object.keys(saved).slice(4, 7)).toEqual(['description', 'effect', 'basis']);
+    expect((await storage.load()).records[0].basis).toBe('정렬 기준: 8월 11일 커밋\n처리 시간: 직접 잼');
+    await storage.saveRecord({ record: record({ basis: ' ' }), uploads: [] });
+    expect('basis' in (await readJson('records/2026-10-01_a1b2c3d4/record.json'))).toBe(false);
+  });
+
   it('대표 업무 표시는 켰을 때만 도구 다음 자리에 저장하고, 끄면 뺀다', async () => {
     await storage.saveRecord({ record: record({ featured: true }), uploads: [] });
     const saved = await readJson('records/2026-10-01_a1b2c3d4/record.json');

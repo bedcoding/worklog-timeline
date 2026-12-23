@@ -706,6 +706,40 @@ dialog:focus {
   white-space: nowrap;
   color: var(--muted);
 }
+/* 작성 근거: 본문보다 작고 흐린 글씨로 맨 아래에 두고, 줄 앞의 이름만 진하게 해서 찾기 쉽게 합니다 */
+.basis {
+  margin-bottom: 16px;
+  padding: 11px 13px 12px;
+  border-radius: 8px;
+  background: #f7f8f4;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.basis h3 {
+  margin: 0 0 5px;
+  font-size: 10px;
+  font-weight: 600;
+}
+.basis ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.basis li {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.basis li span {
+  white-space: nowrap;
+}
+.basis strong {
+  margin-right: 3px;
+  color: var(--ink);
+  font-weight: 600;
+}
 .tool-picker {
   display: flex;
   flex-wrap: wrap;

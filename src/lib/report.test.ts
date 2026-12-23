@@ -139,13 +139,13 @@ describe('buildReport', () => {
     expect(attachments.lines.every((l) => l.muted)).toBe(true);
   });
 
-  it('대표 업무 표시는 보고서 칸 내용과 기록 순서를 바꾸지 않는다', () => {
-    const featured = buildReport(
-      q3.map((r) => (r.title === '업무 매뉴얼 초안' ? { ...r, featured: true } : r)),
+  it('대표 업무 표시와 작성 근거는 보고서 칸 내용과 기록 순서를 바꾸지 않는다', () => {
+    const marked = buildReport(
+      q3.map((r) => (r.title === '업무 매뉴얼 초안' ? { ...r, featured: true, basis: '정렬 기준: 8월 11일 커밋' } : r)),
       settings,
     );
-    expect(featured.rows).toEqual(report.rows);
-    expect(featured.records.map((r) => r.id)).toEqual(report.records.map((r) => r.id));
+    expect(marked.rows).toEqual(report.rows);
+    expect(marked.records.map((r) => r.id)).toEqual(report.records.map((r) => r.id));
   });
 
   it('고쳐 쓴 칸은 같은 기간을 내보낼 때만 그 글을 쓰고, 고치기 전 내용도 함께 준다', () => {
