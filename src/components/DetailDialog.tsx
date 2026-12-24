@@ -220,6 +220,7 @@ export function DetailDialog(props: DetailDialogProps) {
               <h2>{view?.title}</h2>
               {record.links && <Links text={record.links} />}
               {view?.description && <Description text={view.description} />}
+              {record.stack && <Stack text={record.stack} />}
               {tools.length > 0 && (
                 <div className="tool-row">
                   {tools.map((t) => (
@@ -286,6 +287,28 @@ function Links({ text }: { text: string }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** 어느 부분에 어떤 기술을 썼는지. 날짜 표와 같은 모양의 두 칸 표로 내용 바로 아래에 둡니다. */
+function Stack({ text }: { text: string }) {
+  return (
+    <table className="date-table stack-table">
+      <thead>
+        <tr>
+          <th scope="col">부분</th>
+          <th scope="col">사용 기술</th>
+        </tr>
+      </thead>
+      <tbody>
+        {parseSummary(text).map((line, i) => (
+          <tr key={i}>
+            <td>{line.head}</td>
+            <td>{line.text}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

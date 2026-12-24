@@ -25,6 +25,10 @@ describe('기록 검색', () => {
     expect(matchesSearch(record('제목', '내용', '효과'), searchTerms('없는말'))).toBe(false);
   });
 
+  it('사용 기술도 본다', () => {
+    expect(matchesSearch({ ...record('제목', '내용', '효과'), stack: '화면: React와 TypeScript로 만듦' }, searchTerms('typescript'))).toBe(true);
+  });
+
   it('표 없는 버전으로 따로 쓴 글도 본다', () => {
     const r = { ...record('제목', '내용', '효과'), plain: { title: '따로 쓴 제목', description: '따로 쓴 내용', effect: '따로 쓴 효과' } };
     expect(['따로쓴제목', '따로쓴내용', '따로쓴효과'].every((q) => matchesSearch(r, searchTerms(q)))).toBe(true);

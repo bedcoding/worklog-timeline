@@ -39,6 +39,7 @@ const TITLE_HINT = '예: 반복하던 정리 작업을 자동화함';
 const DESCRIPTION_HINT = '무엇을 했고, 도구를 어떻게 썼는지 짧게 적어 보세요.';
 const DATES_HINT = '8. 7. 서버 주소를 한 곳으로 모음\n8. 11.~8. 13. 배너 메뉴를 새 서버로 옮김';
 const LINKS_HINT = '이벤트 페이지: https://example.com/event';
+const STACK_HINT = '화면: React와 TypeScript로 만듦\n저장: 기록 하나를 JSON 파일 하나로 남김';
 const BASIS_HINT = '정렬 기준: 8월 11일 커밋\n처리 시간 10초: 시험 서버에서 직접 잼';
 const EFFECT_HINT = '이전 방식과 비교해 적으면 보고서에 그대로 쓰기 좋아요. 예: 1건에 하루 걸리던 초안이 반나절로 줄었음';
 
@@ -71,6 +72,7 @@ function RecordForm({ mode, record, initialFiles, defaultDate, settings, images,
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const [effect, setEffect] = useState(record?.effect ?? '');
   const [links, setLinks] = useState(record?.links ?? '');
+  const [stack, setStack] = useState(record?.stack ?? '');
   const [basis, setBasis] = useState(record?.basis ?? '');
   // 제목, 내용, 효과 칸은 고른 버전의 글을 보여 줍니다. 표 없는 버전에서 비워 둔 칸은 표 있는 버전의 글이 흐리게 보입니다.
   const [version, setVersion] = useState<'table' | 'plain'>('table');
@@ -146,6 +148,7 @@ function RecordForm({ mode, record, initialFiles, defaultDate, settings, images,
           description: joinDescription(description, cases, dates),
           effect: effect.trim(),
           links: links.trim() || undefined,
+          stack: stack.trim() || undefined,
           basis: basis.trim() || undefined,
           plain: Object.keys(plain).length ? plain : undefined,
           featured,
@@ -311,6 +314,18 @@ function RecordForm({ mode, record, initialFiles, defaultDate, settings, images,
             onChange={(e) => (isPlain ? setPlainDates : setDates)(e.target.value)}
           />
           <p className="field-hint">한 줄에 하나씩 날짜로 시작해 두 줄 이상 적으면 Word와 PDF에서 &ldquo;날짜 | 한 일&rdquo; 표로 들어가요.</p>
+        </div>
+        <div className="field wide">
+          <span className="field-label">사용 기술 (선택)</span>
+          <textarea
+            className="dates-input"
+            value={stack}
+            maxLength={4000}
+            placeholder={STACK_HINT}
+            aria-label="사용 기술"
+            onChange={(e) => setStack(e.target.value)}
+          />
+          <p className="field-hint">어느 부분에 어떤 기술을 썼는지 한 줄에 하나씩 적어요. 상세 화면과 Word, PDF에 &ldquo;부분 | 사용 기술&rdquo; 표로 들어가요.</p>
         </div>
         <label className="field wide">
           효과와 메모

@@ -133,6 +133,17 @@ describe('데이터 폴더 저장소', () => {
     expect('links' in (await readJson('records/2026-10-01_a1b2c3d4/record.json'))).toBe(false);
   });
 
+  it('사용 기술은 적었을 때만 바로 가기와 작성 근거 사이에 저장하고, 비우면 뺀다', async () => {
+    const stack = '화면: React와 TypeScript로 만듦\n저장: 기록 하나를 JSON 파일 하나로 남김';
+    await storage.saveRecord({ record: record({ effect: '효과', links: '페이지: https://example.com', stack: ` ${stack} `, basis: '근거' }), uploads: [] });
+    const saved = await readJson('records/2026-10-01_a1b2c3d4/record.json');
+    expect(saved.stack).toBe(stack);
+    expect(Object.keys(saved).slice(5, 9)).toEqual(['effect', 'links', 'stack', 'basis']);
+    expect((await storage.load()).records[0].stack).toBe(stack);
+    await storage.saveRecord({ record: record({ stack: ' ' }), uploads: [] });
+    expect('stack' in (await readJson('records/2026-10-01_a1b2c3d4/record.json'))).toBe(false);
+  });
+
   it('대표 업무 표시는 켰을 때만 도구 다음 자리에 저장하고, 끄면 뺀다', async () => {
     await storage.saveRecord({ record: record({ featured: true }), uploads: [] });
     const saved = await readJson('records/2026-10-01_a1b2c3d4/record.json');

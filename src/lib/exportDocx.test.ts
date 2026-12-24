@@ -169,6 +169,26 @@ describe('Word 내보내기', () => {
     expect(alone.body).toContain('한 일');
   });
 
+  it('사용 기술은 내용 뒤에 두 칸 표로 넣고, 이미지를 옆 칸에 넣으면 날짜 표와 함께 표 폭 줄에 넣는다', async () => {
+    const description = '메뉴를 옮김.\n\n8. 7. 홈페이지 메뉴 전환\n8. 11.~8. 13. 배너 메뉴 전환';
+    const patch = { description, effect: '한 곳에서 관리함', stack: '화면: React와 TypeScript로 만듦\n이름 없이 쓴 줄' };
+    const shot = { images: [{ id: 'img1', label: '화면 캡처', name: 'shot.png' }] };
+    const order = (body: string, words: string[]) => words.map((w) => body.indexOf(w));
+    const side = (await build({ includeForm: false }, [rec('a', '2026-07-14', '서버 전환', { ...patch, ...shot })])).body;
+    const wide = side.slice(side.lastIndexOf('<w:gridSpan w:val="2"/>'));
+    expect(order(wide, ['한 일', '사용 기술', 'React와 TypeScript로 만듦', '이름 없이 쓴 줄']).every((at) => at > 0)).toBe(true);
+    expect(wide.indexOf('한 일')).toBeLessThan(wide.indexOf('사용 기술'));
+    expect(side.indexOf('효과와 메모')).toBeLessThan(side.indexOf('사용 기술'));
+    // 이미지가 없거나 내용 아래에 넣으면 칸이 넓어서 내용과 효과 사이에 둡니다
+    for (const [options, images] of [[{}, {}], [{ imagesBelow: true }, shot]] as const) {
+      const { body } = await build({ includeForm: false, ...options }, [rec('a', '2026-07-14', '서버 전환', { ...patch, ...images })]);
+      const at = order(body, ['한 일', '사용 기술', '효과와 메모']);
+      expect(at).toEqual([...at].sort((a, b) => a - b));
+      expect(body).not.toMatch(/<\/w:tbl>\s*<\/w:tc>/);
+    }
+    expect((await build({ includeForm: false })).body).not.toContain('사용 기술');
+  });
+
   it('이미지를 옆 칸에 넣으면 기록 줄과 날짜 표 줄은 쪽 사이에서 나뉠 수 있고, 날짜와 제목은 다음 문단과 같은 쪽에 붙인다', async () => {
     const description = '메뉴를 옮김.\n\n8. 7. 홈페이지 메뉴 전환\n8. 11.~8. 13. 배너 메뉴 전환';
     const { body } = await build({ includeForm: false }, [

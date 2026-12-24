@@ -31,6 +31,12 @@ export interface WorkRecord {
    */
   links?: string;
   /**
+   * 사용 기술: 어느 부분에 어떤 기술을 썼는지 한 줄에 하나씩 "부분: 기술"로 적은 글.
+   * 상세 화면과 Word, PDF에 두 칸 표로 넣습니다.
+   * 적었을 때만 record.json 에 남깁니다.
+   */
+  stack?: string;
+  /**
    * 작성 근거: 내용과 숫자를 어디서 확인했는지 한 줄에 하나씩 적은 글.
    * 상세 화면에만 보여 주고 Word와 PDF에는 넣지 않습니다.
    * 적었을 때만 record.json 에 남깁니다.
@@ -113,6 +119,7 @@ export interface RecordDraft {
   description: string;
   effect: string;
   links?: string;
+  stack?: string;
   basis?: string;
   plain?: PlainVersion;
   featured?: boolean;

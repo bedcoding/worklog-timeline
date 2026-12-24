@@ -20,6 +20,7 @@ import type { DayRange } from './dates';
 import { blobToPng, fetchImageBlob, imageSize, type Png } from './images';
 import { parseLinks } from './links';
 import { buildReport, type ReportLine, type ReportRow } from './report';
+import { parseSummary, type SummaryLine } from './summaries';
 import type { ImageEntry, Settings, WorkRecord } from './types';
 import { isOffline } from './util';
 
@@ -51,6 +52,8 @@ const NOTE_WIDTH = LABEL_WIDTH + BODY_WIDTH - SHOT_WIDTH;
  * 이 기간은 맑은 고딕 9pt로 1203twip이고, 칸 안쪽 여백 216twip을 더하면 1419twip입니다.
  */
 const DATE_WIDTH = 1500;
+/** 기록 내용 안 사용 기술 표에서 부분 이름을 적는 칸의 폭(twip) */
+const STACK_WIDTH = 1700;
 /** 증빙 칸에 들어가는 이미지 크기(px). 칸 폭에서 안쪽 여백을 뺀 만큼입니다. */
 const MAX_IMAGE_WIDTH = 330;
 const MAX_IMAGE_HEIGHT = 460;
@@ -114,6 +117,9 @@ function cell(children: (Paragraph | Table)[], width: number, shaded = false, co
   });
 }
 
+/** 기록 내용 안의 표 뒤에 두는 작은 빈칸 */
+const tableGap = () => new Paragraph({ spacing: { after: 0, line: 200 } });
+
 /** 기록 내용 안 표의 칸 글 */
 const cellText = (value: string, bold = false) => [new Paragraph({ spacing: { line: 276 }, children: [new TextRun({ text: value, bold, size: CELL_TEXT })] })];
 
@@ -151,6 +157,21 @@ function dateTable(rows: DateRow[], width: number): Table {
     rows: [
       new TableRow({ cantSplit: true, children: ['날짜', '한 일'].map((head, i) => cell(cellText(head, true), widths[i], true)) }),
       ...rows.map((row) => new TableRow({ cantSplit: true, children: [cell(cellText(row.date), widths[0]), cell(cellText(row.text), widths[1])] })),
+    ],
+  });
+}
+
+/** 사용 기술 표. 부분과 사용 기술 두 칸으로 두고 머리줄을 회색으로 칠합니다. */
+function stackTable(lines: SummaryLine[], width: number): Table {
+  const widths = [STACK_WIDTH, width - STACK_WIDTH];
+  return new Table({
+    width: { size: width, type: WidthType.DXA },
+    columnWidths: widths,
+    layout: TableLayoutType.FIXED,
+    borders: BORDERS,
+    rows: [
+      new TableRow({ cantSplit: true, children: ['부분', '사용 기술'].map((head, i) => cell(cellText(head, true), widths[i], true)) }),
+      ...lines.map((line) => new TableRow({ cantSplit: true, children: [cell(cellText(line.head ?? '', true), widths[0]), cell(cellText(line.text), widths[1])] })),
     ],
   });
 }
@@ -339,12 +360,16 @@ export async function buildDocxExport(
     const parts = splitContent(r.description.trim());
     // 이미지를 옆 칸에 넣을 때 내용 맨 끝의 날짜 표는 기록 칸 아래에 표 폭 그대로 따로 넣습니다.
     // 좁은 오른쪽 칸에 넣으면 한 일이 여러 줄로 접혀 표가 세로로 길게 늘어집니다.
+    // 사용 기술 표도 글이 길어서 같은 줄에 이어 넣습니다.
+    const beside = !below && shots.length > 0;
+    const stack = parseSummary(r.stack ?? '');
     const last = parts[parts.length - 1];
-    const trailing = !below && shots.length && last?.kind === 'dates' ? last : undefined;
+    const trailing = beside && last?.kind === 'dates' ? last : undefined;
     for (const part of trailing ? parts.slice(0, -1) : parts) {
       if (part.kind === 'text') notes.push(new Paragraph({ spacing: { after: 100, line: 288 }, children: textRuns(part.text, { size: CELL_TEXT }) }));
-      else notes.push(part.kind === 'cases' ? caseTable(part.rows, inner) : dateTable(part.rows, inner), new Paragraph({ spacing: { after: 0, line: 200 } }));
+      else notes.push(part.kind === 'cases' ? caseTable(part.rows, inner) : dateTable(part.rows, inner), tableGap());
     }
+    if (stack.length && !beside) notes.push(stackTable(stack, inner), tableGap());
     if (r.effect.trim()) {
       notes.push(
         new Paragraph({
@@ -364,20 +389,21 @@ export async function buildDocxExport(
       });
       rows.push(...stackedRows(head, notes, shots));
     } else {
-      // 날짜 표 줄을 아래에 붙일 때는 사이 선을 지워 한 기록으로 보이게 합니다
-      const open = trailing ? { bottom: NO_BORDER } : undefined;
+      const wide = SHOT_WIDTH + NOTE_WIDTH - CELL_MARGINS.left - CELL_MARGINS.right;
+      const tables = [
+        ...(trailing ? [dateTable(trailing.rows, wide), tableGap()] : []),
+        ...(stack.length && beside ? [stackTable(stack, wide), tableGap()] : []),
+      ];
+      // 날짜 표와 사용 기술 표 줄을 아래에 붙일 때는 사이 선을 지워 한 기록으로 보이게 합니다
+      const open = tables.length ? { bottom: NO_BORDER } : undefined;
       const cells = shots.length
         ? [cell(shots, SHOT_WIDTH, false, undefined, open), cell(notes, NOTE_WIDTH, false, undefined, open)]
         : [cell(notes, SHOT_WIDTH + NOTE_WIDTH, false, 2)];
-      // 기록 줄과 날짜 표 줄은 쪽 사이에서 나뉠 수 있게 둡니다.
+      // 기록 줄과 그 아래 표 줄은 쪽 사이에서 나뉠 수 있게 둡니다.
       // 나뉘지 않게 하면 한 쪽을 넘는 기록은 넘친 부분이 잘리고, 그보다 작아도 남은 자리에 안 들어가면 통째로 넘어가며 큰 빈 곳이 생깁니다.
       // 이미지는 한 장씩 통째로 다음 쪽으로 넘어갑니다.
       rows.push(new TableRow({ children: cells }));
-      if (trailing) {
-        const wide = SHOT_WIDTH + NOTE_WIDTH - CELL_MARGINS.left - CELL_MARGINS.right;
-        const table = [dateTable(trailing.rows, wide), new Paragraph({ spacing: { after: 0, line: 200 } })];
-        rows.push(new TableRow({ children: [cell(table, SHOT_WIDTH + NOTE_WIDTH, false, 2, { top: NO_BORDER })] }));
-      }
+      if (tables.length) rows.push(new TableRow({ children: [cell(tables, SHOT_WIDTH + NOTE_WIDTH, false, 2, { top: NO_BORDER })] }));
     }
   }
   children.push(
