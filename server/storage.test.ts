@@ -144,6 +144,17 @@ describe('데이터 폴더 저장소', () => {
     expect('stack' in (await readJson('records/2026-10-01_a1b2c3d4/record.json'))).toBe(false);
   });
 
+  it('성과 숫자는 적었을 때만 효과 다음 자리에 저장하고, 비우면 뺀다', async () => {
+    const stats = '처리 시간: 30초 (전에는 10분)\n절약한 시간: 주 3시간';
+    await storage.saveRecord({ record: record({ effect: '효과', stats: ` ${stats} `, links: '페이지: https://example.com' }), uploads: [] });
+    const saved = await readJson('records/2026-10-01_a1b2c3d4/record.json');
+    expect(saved.stats).toBe(stats);
+    expect(Object.keys(saved).slice(5, 8)).toEqual(['effect', 'stats', 'links']);
+    expect((await storage.load()).records[0].stats).toBe(stats);
+    await storage.saveRecord({ record: record({ stats: ' ' }), uploads: [] });
+    expect('stats' in (await readJson('records/2026-10-01_a1b2c3d4/record.json'))).toBe(false);
+  });
+
   it('대표 업무 표시는 켰을 때만 도구 다음 자리에 저장하고, 끄면 뺀다', async () => {
     await storage.saveRecord({ record: record({ featured: true }), uploads: [] });
     const saved = await readJson('records/2026-10-01_a1b2c3d4/record.json');

@@ -20,6 +20,7 @@ import type { DayRange } from './dates';
 import { blobToPng, fetchImageBlob, imageSize, type Png } from './images';
 import { parseLinks } from './links';
 import { buildReport, type ReportLine, type ReportRow } from './report';
+import { parseStats, type Stat } from './stats';
 import { parseSummary, type SummaryLine } from './summaries';
 import type { ImageEntry, Settings, WorkRecord } from './types';
 import { isOffline } from './util';
@@ -54,6 +55,10 @@ const NOTE_WIDTH = LABEL_WIDTH + BODY_WIDTH - SHOT_WIDTH;
 const DATE_WIDTH = 1500;
 /** 기록 내용 안 사용 기술 표에서 부분 이름을 적는 칸의 폭(twip) */
 const STACK_WIDTH = 1700;
+/** 성과 숫자 카드의 연한 바탕색. 카드 사이는 굵은 흰 선으로 띄웁니다. */
+const CARD = { type: ShadingType.CLEAR, color: 'auto', fill: 'F0F2EC' };
+const CARD_GAP = { style: BorderStyle.SINGLE, size: 36, color: 'FFFFFF' };
+const CARD_GAPS = { top: CARD_GAP, bottom: CARD_GAP, left: CARD_GAP, right: CARD_GAP, insideHorizontal: CARD_GAP, insideVertical: CARD_GAP };
 /** 증빙 칸에 들어가는 이미지 크기(px). 칸 폭에서 안쪽 여백을 뺀 만큼입니다. */
 const MAX_IMAGE_WIDTH = 330;
 const MAX_IMAGE_HEIGHT = 460;
@@ -121,9 +126,19 @@ function cell(children: (Paragraph | Table)[], width: number, shaded = false, co
 const tableGap = () => new Paragraph({ spacing: { after: 0, line: 200 } });
 
 /** 기록 내용 안 표의 칸 글 */
-const cellText = (value: string, bold = false) => [new Paragraph({ spacing: { line: 276 }, children: [new TextRun({ text: value, bold, size: CELL_TEXT })] })];
+const cellText = (value: string, bold = false, keepNext = false) => [
+  new Paragraph({ keepNext, spacing: { line: 276 }, children: [new TextRun({ text: value, bold, size: CELL_TEXT })] }),
+];
 
-/** 기록 내용 안의 사례 표. 작성 예시처럼 항목, AI 초안, 담당자 수정본을 나란히 두고 머리줄과 항목 칸을 회색으로 칠합니다. */
+/** 기록 내용 안 표의 머리줄. 다음 줄과 같은 쪽에 두어 머리줄만 쪽 끝에 남지 않게 합니다. */
+const headRow = (heads: string[], widths: number[]) =>
+  new TableRow({ cantSplit: true, children: heads.map((head, i) => cell(cellText(head, true, true), widths[i], true)) });
+
+/**
+ * 기록 내용 안의 사례 표. 작성 예시처럼 항목, AI 초안, 담당자 수정본을 나란히 두고 머리줄과 항목 칸을 회색으로 칠합니다.
+ * 사례 한 줄은 반 쪽을 넘기도 해서 쪽 사이에서 나뉠 수 있게 둡니다.
+ * 나뉘지 않게 하면 남은 자리에 안 들어가는 사례가 통째로 다음 쪽으로 넘어가며 큰 빈 곳이 생깁니다.
+ */
 function caseTable(rows: CaseRow[], width: number): Table {
   const itemWidth = Math.round(width * 0.2);
   const draftWidth = Math.round((width - itemWidth) / 2);
@@ -134,11 +149,10 @@ function caseTable(rows: CaseRow[], width: number): Table {
     layout: TableLayoutType.FIXED,
     borders: BORDERS,
     rows: [
-      new TableRow({ cantSplit: true, children: ['항목', 'AI 초안', '담당자 수정본'].map((head, i) => cell(cellText(head, true), widths[i], true)) }),
+      headRow(['항목', 'AI 초안', '담당자 수정본'], widths),
       ...rows.map(
         (row) =>
           new TableRow({
-            cantSplit: true,
             children: [cell(cellText(row.item, true), widths[0], true), cell(cellText(row.draft), widths[1]), cell(cellText(row.revised), widths[2])],
           }),
       ),
@@ -155,9 +169,42 @@ function dateTable(rows: DateRow[], width: number): Table {
     layout: TableLayoutType.FIXED,
     borders: BORDERS,
     rows: [
-      new TableRow({ cantSplit: true, children: ['날짜', '한 일'].map((head, i) => cell(cellText(head, true), widths[i], true)) }),
+      headRow(['날짜', '한 일'], widths),
       ...rows.map((row) => new TableRow({ cantSplit: true, children: [cell(cellText(row.date), widths[0]), cell(cellText(row.text), widths[1])] })),
     ],
+  });
+}
+
+/**
+ * 성과 숫자 카드. 이미지 옆의 좁은 칸에는 두 장씩, 넓은 칸에는 세 장씩 놓습니다.
+ * 마지막 줄에 자리가 남으면 마지막 카드를 넓혀 채웁니다.
+ */
+function statTable(stats: Stat[], width: number): Table {
+  const columns = width < NOTE_WIDTH ? 2 : 3;
+  const size = Math.floor(width / columns);
+  const line = (text: string, style: { bold?: boolean; color?: string; size: number }) =>
+    new Paragraph({ spacing: { line: 264 }, children: [new TextRun({ text, ...style })] });
+  const card = (stat: Stat, columnSpan: number) =>
+    new TableCell({
+      width: { size: size * columnSpan, type: WidthType.DXA },
+      margins: CELL_MARGINS,
+      shading: CARD,
+      columnSpan,
+      children: [
+        ...(stat.label ? [line(stat.label, { color: MUTED, size: SMALL_TEXT })] : []),
+        line(stat.value, { bold: true, size: 28 }),
+        ...(stat.note ? [line(stat.note, { color: MUTED, size: 16 })] : []),
+      ],
+    });
+  return new Table({
+    width: { size: size * columns, type: WidthType.DXA },
+    columnWidths: Array.from({ length: columns }, () => size),
+    layout: TableLayoutType.FIXED,
+    borders: CARD_GAPS,
+    rows: Array.from({ length: Math.ceil(stats.length / columns) }, (_, row) => {
+      const cards = stats.slice(row * columns, (row + 1) * columns);
+      return new TableRow({ cantSplit: true, children: cards.map((stat, i) => card(stat, i === cards.length - 1 ? columns - i : 1)) });
+    }),
   });
 }
 
@@ -170,7 +217,7 @@ function stackTable(lines: SummaryLine[], width: number): Table {
     layout: TableLayoutType.FIXED,
     borders: BORDERS,
     rows: [
-      new TableRow({ cantSplit: true, children: ['부분', '사용 기술'].map((head, i) => cell(cellText(head, true), widths[i], true)) }),
+      headRow(['부분', '사용 기술'], widths),
       ...lines.map((line) => new TableRow({ cantSplit: true, children: [cell(cellText(line.head ?? '', true), widths[0]), cell(cellText(line.text), widths[1])] })),
     ],
   });
@@ -356,6 +403,8 @@ export async function buildDocxExport(
           new Paragraph({ keepNext: true, spacing: { after: 100, line: 288 }, children: [new TextRun({ text: r.title, bold: true, size: 20 })] }),
         ];
     notes.push(...linkParagraphs(r.links ?? ''));
+    const stats = parseStats(r.stats ?? '');
+    if (stats.length) notes.push(statTable(stats, inner), tableGap());
     // 내용에 "AI 초안:"과 "담당자 수정:" 줄이 짝으로 있으면 그 부분은 사례 표로, 날짜로 시작하는 줄이 이어지면 날짜 표로 바꿉니다
     const parts = splitContent(r.description.trim());
     // 이미지를 옆 칸에 넣을 때 내용 맨 끝의 날짜 표는 기록 칸 아래에 표 폭 그대로 따로 넣습니다.

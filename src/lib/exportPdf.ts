@@ -28,13 +28,16 @@ const EDGE = 60;
  * A4 여백(@page)을 Word 문서와 같게 둡니다. 긴 쪽도 넘어가는 쪽마다 같은 여백이 생깁니다.
  * 기록 줄은 Word 문서처럼 쪽 사이에서 나뉘어 이어집니다.
  * 나뉘지 않게 하면 남은 자리에 안 들어가는 기록이 통째로 다음 쪽으로 넘어가며 큰 빈 곳이 생깁니다.
- * 기록 안에 든 표와 첫 쪽 양식 표의 줄은 나누지 않고, 표 머리와 기록 제목은 다음 줄과 같은 쪽에 둡니다.
+ * 기록 안의 사례 표도 한 줄이 길어서 나누고, 나머지 표의 줄은 나누지 않습니다.
+ * 표 머리와 기록 제목은 다음 줄과 같은 쪽에 둡니다.
  */
 function printStyle(prefix: string): string {
   // 기록 표는 마지막 구역에 있고, 첫 쪽 양식 표는 그 앞 구역에 있습니다
   const record = `.${prefix}-wrapper > section.${prefix}:last-of-type > article > table > tbody > tr`;
   // 기록의 글 칸 첫 문단. 이미지가 있으면 둘째 칸, 없으면 두 칸을 합친 칸에 있습니다
   const start = `${record} > :is(td:nth-child(2), td[colspan]) > p:first-child`;
+  // 사례 표의 줄. 칸이 셋이고 셋째 칸에 바탕색이 없습니다(머리줄과 성과 숫자 카드는 셋째 칸도 칠함)
+  const example = 'tr:has(> td:nth-child(3):not([style*="background-color"]))';
   return `
 @page { size: A4; margin: ${mm(MARGIN.top)} ${mm(MARGIN.right - EDGE)} ${mm(MARGIN.bottom)} ${mm(MARGIN.left)}; }
 html, body { margin: 0; padding: 0; background: #fff; }
@@ -46,6 +49,7 @@ html, body { margin: 0; padding: 0; background: #fff; }
 .${prefix}-wrapper > section.${prefix} + section.${prefix} { break-before: page; }
 tr { break-inside: avoid; }
 ${record} { break-inside: auto; }
+${example} { break-inside: auto; }
 tr:first-child { break-after: avoid; }
 tr:has(> td[style*="background-color"]:only-child) { break-after: avoid; }
 ${start} { break-inside: avoid; }

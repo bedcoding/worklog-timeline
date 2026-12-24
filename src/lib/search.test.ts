@@ -25,7 +25,8 @@ describe('기록 검색', () => {
     expect(matchesSearch(record('제목', '내용', '효과'), searchTerms('없는말'))).toBe(false);
   });
 
-  it('사용 기술도 본다', () => {
+  it('성과 숫자와 사용 기술도 본다', () => {
+    expect(matchesSearch({ ...record('제목', '내용', '효과'), stats: '처리 시간: 30초' }, searchTerms('30초'))).toBe(true);
     expect(matchesSearch({ ...record('제목', '내용', '효과'), stack: '화면: React와 TypeScript로 만듦' }, searchTerms('typescript'))).toBe(true);
   });
 

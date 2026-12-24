@@ -25,6 +25,12 @@ export interface WorkRecord {
   /** 효과와 메모: 이전 방식과 비교, 한계 */
   effect: string;
   /**
+   * 성과 숫자: 한 줄에 하나씩 "이름: 숫자 (설명)"으로 적은 글.
+   * 상세 화면과 Word, PDF에 큰 숫자 카드로 넣습니다.
+   * 적었을 때만 record.json 에 남깁니다.
+   */
+  stats?: string;
+  /**
    * 바로 가기: 직접 들어가 볼 수 있는 주소를 한 줄에 하나씩 "이름: 주소"로 적은 글.
    * 상세 화면과 Word, PDF에서 누르면 열립니다.
    * 적었을 때만 record.json 에 남깁니다.
@@ -118,6 +124,7 @@ export interface RecordDraft {
   title: string;
   description: string;
   effect: string;
+  stats?: string;
   links?: string;
   stack?: string;
   basis?: string;

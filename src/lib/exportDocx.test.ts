@@ -169,6 +169,20 @@ describe('Word 내보내기', () => {
     expect(alone.body).toContain('한 일');
   });
 
+  it('성과 숫자는 제목과 내용 사이에 카드로 넣고, 이미지 옆 좁은 칸에는 두 장씩, 넓은 칸에는 세 장씩 놓는다', async () => {
+    const patch = { description: '정리 작업을 옮김.', stats: '처리 시간: 30초 (전에는 10분)\n절약한 시간: 주 3시간\n정확도: 99%' };
+    const shot = { images: [{ id: 'img1', label: '화면 캡처', name: 'shot.png' }] };
+    for (const [options, images, columns] of [[{}, shot, 2], [{}, {}, 3], [{ imagesBelow: true }, shot, 3]] as const) {
+      const { body } = await build({ includeForm: false, ...options }, [rec('a', '2026-07-14', '정리 자동화', { ...patch, ...images })]);
+      const at = ['정리 자동화', '처리 시간', '30초', '전에는 10분', '절약한 시간', '정확도', '정리 작업을 옮김.'].map((w) => body.indexOf(w));
+      expect(at.every((i) => i > 0)).toBe(true);
+      expect(at).toEqual([...at].sort((a, b) => a - b));
+      const table = body.slice(body.lastIndexOf('<w:tbl>', at[1]), body.indexOf('</w:tbl>', at[1]));
+      expect(table.match(/<w:gridCol /g)).toHaveLength(columns);
+      expect(body).not.toMatch(/<\/w:tbl>\s*<\/w:tc>/);
+    }
+  });
+
   it('사용 기술은 내용 뒤에 두 칸 표로 넣고, 이미지를 옆 칸에 넣으면 날짜 표와 함께 표 폭 줄에 넣는다', async () => {
     const description = '메뉴를 옮김.\n\n8. 7. 홈페이지 메뉴 전환\n8. 11.~8. 13. 배너 메뉴 전환';
     const patch = { description, effect: '한 곳에서 관리함', stack: '화면: React와 TypeScript로 만듦\n이름 없이 쓴 줄' };
