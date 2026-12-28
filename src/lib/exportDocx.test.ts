@@ -170,11 +170,11 @@ describe('Word 내보내기', () => {
   });
 
   it('성과 숫자는 제목과 내용 사이에 카드로 넣고, 이미지 옆 좁은 칸에는 두 장씩, 넓은 칸에는 세 장씩 놓는다', async () => {
-    const patch = { description: '정리 작업을 옮김.', stats: '처리 시간: 30초 (전에는 10분)\n절약한 시간: 주 3시간\n정확도: 99%' };
+    const patch = { description: '정리 작업을 옮김.', stats: '처리 시간: 30초 (전에는 10분)\n절약한 시간: 주 3시간\n정확도: 99%\n출처: 분석 대시보드' };
     const shot = { images: [{ id: 'img1', label: '화면 캡처', name: 'shot.png' }] };
     for (const [options, images, columns] of [[{}, shot, 2], [{}, {}, 3], [{ imagesBelow: true }, shot, 3]] as const) {
       const { body } = await build({ includeForm: false, ...options }, [rec('a', '2026-07-14', '정리 자동화', { ...patch, ...images })]);
-      const at = ['정리 자동화', '처리 시간', '30초', '전에는 10분', '절약한 시간', '정확도', '정리 작업을 옮김.'].map((w) => body.indexOf(w));
+      const at = ['정리 자동화', '처리 시간', '30초', '전에는 10분', '절약한 시간', '정확도', '출처: 분석 대시보드', '정리 작업을 옮김.'].map((w) => body.indexOf(w));
       expect(at.every((i) => i > 0)).toBe(true);
       expect(at).toEqual([...at].sort((a, b) => a - b));
       const table = body.slice(body.lastIndexOf('<w:tbl>', at[1]), body.indexOf('</w:tbl>', at[1]));

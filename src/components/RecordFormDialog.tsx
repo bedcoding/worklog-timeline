@@ -340,7 +340,7 @@ function RecordForm({ mode, record, initialFiles, defaultDate, settings, images,
             aria-label="성과 숫자"
             onChange={(e) => setStats(e.target.value)}
           />
-          <p className="field-hint">한 줄에 하나씩 &ldquo;이름: 숫자 (설명)&rdquo;으로 적어요. 상세 화면과 Word, PDF에 큰 숫자 카드로 들어가요.</p>
+          <p className="field-hint">한 줄에 하나씩 &ldquo;이름: 숫자 (설명)&rdquo;으로 적어요. 상세 화면과 Word, PDF에 큰 숫자 카드로 들어가요. &ldquo;출처: &rdquo;로 시작하는 줄은 카드 아래에 작게 들어가요.</p>
         </div>
         <label className="field wide">
           효과와 메모

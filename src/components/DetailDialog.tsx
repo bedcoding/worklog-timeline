@@ -4,7 +4,7 @@ import { dottedDate, fromDay, weekdayEn } from '../lib/dates';
 import { ACCEPT_ATTR, hasFiles, imagesFromClipboard, imagesFromDrop } from '../lib/images';
 import { parseLinks } from '../lib/links';
 import { READ_ONLY } from '../lib/mode';
-import { parseStats } from '../lib/stats';
+import { parseStats, statSource } from '../lib/stats';
 import { parseSummary } from '../lib/summaries';
 import type { ImageEntry, Settings, WorkRecord } from '../lib/types';
 import { shortLabel } from '../lib/util';
@@ -294,16 +294,20 @@ function Links({ text }: { text: string }) {
 
 /** 큰 숫자로 보여 주는 성과. 내용을 읽기 전에 눈에 들어오게 제목 아래에 카드로 둡니다. */
 function Stats({ text }: { text: string }) {
+  const source = statSource(text);
   return (
-    <ul className="stat-cards" aria-label="성과 숫자">
-      {parseStats(text).map((stat, i) => (
-        <li key={i}>
-          {stat.label && <span>{stat.label}</span>}
-          <strong>{stat.value}</strong>
-          {stat.note && <span>{stat.note}</span>}
-        </li>
-      ))}
-    </ul>
+    <div className="stat-block">
+      <ul className="stat-cards" aria-label="성과 숫자">
+        {parseStats(text).map((stat, i) => (
+          <li key={i}>
+            {stat.label && <span>{stat.label}</span>}
+            <strong>{stat.value}</strong>
+            {stat.note && <span>{stat.note}</span>}
+          </li>
+        ))}
+      </ul>
+      {source && <p className="stat-source">출처: {source}</p>}
+    </div>
   );
 }
 

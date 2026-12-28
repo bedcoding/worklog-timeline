@@ -27,6 +27,7 @@ export interface WorkRecord {
   /**
    * 성과 숫자: 한 줄에 하나씩 "이름: 숫자 (설명)"으로 적은 글.
    * 상세 화면과 Word, PDF에 큰 숫자 카드로 넣습니다.
+   * "출처: "로 시작하는 줄은 카드 아래에 작게 넣습니다.
    * 적었을 때만 record.json 에 남깁니다.
    */
   stats?: string;

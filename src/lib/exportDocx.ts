@@ -20,7 +20,7 @@ import type { DayRange } from './dates';
 import { blobToPng, fetchImageBlob, imageSize, type Png } from './images';
 import { parseLinks } from './links';
 import { buildReport, type ReportLine, type ReportRow } from './report';
-import { parseStats, type Stat } from './stats';
+import { parseStats, statSource, type Stat } from './stats';
 import { parseSummary, type SummaryLine } from './summaries';
 import type { ImageEntry, Settings, WorkRecord } from './types';
 import { isOffline } from './util';
@@ -404,7 +404,11 @@ export async function buildDocxExport(
         ];
     notes.push(...linkParagraphs(r.links ?? ''));
     const stats = parseStats(r.stats ?? '');
-    if (stats.length) notes.push(statTable(stats, inner), tableGap());
+    if (stats.length) {
+      const source = statSource(r.stats ?? '');
+      notes.push(statTable(stats, inner));
+      notes.push(source ? new Paragraph({ spacing: { before: 40, after: 140, line: 264 }, children: [new TextRun({ text: `출처: ${source}`, color: MUTED, size: 16 })] }) : tableGap());
+    }
     // 내용에 "AI 초안:"과 "담당자 수정:" 줄이 짝으로 있으면 그 부분은 사례 표로, 날짜로 시작하는 줄이 이어지면 날짜 표로 바꿉니다
     const parts = splitContent(r.description.trim());
     // 이미지를 옆 칸에 넣을 때 내용 맨 끝의 날짜 표는 기록 칸 아래에 표 폭 그대로 따로 넣습니다.
